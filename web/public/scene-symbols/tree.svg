@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>树木</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：环境设施；坐标范围：0–100。</desc>
+  <g id="tree" data-category="环境设施" data-name="树木">
+    <circle cx="50" cy="42" r="29" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M50 71 v18 M42 89 h16 M29 41 q21-18 42 0 M37 57 q13-12 26 0" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

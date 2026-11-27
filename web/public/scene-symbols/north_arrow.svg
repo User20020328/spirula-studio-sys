@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>指北针</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：方向标识；坐标范围：0–100。</desc>
+  <g id="north_arrow" data-category="方向标识" data-name="指北针">
+    <path d="M50 8 L68 66 L50 55 L32 66 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M50 55 V92 M39 82 h22" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="50" y="7" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#000">N</text>
+  </g>
+</svg>

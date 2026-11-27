@@ -1,0 +1,128 @@
+@import './tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+.app-shell {
+  min-height: 100%;
+  background: var(--bg-page);
+}
+
+.panel-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.page-content {
+  padding: calc(var(--space-base) * 3);
+  min-height: calc(100vh - var(--header-height));
+}
+
+.glow-tag {
+  box-shadow: var(--glow-primary);
+}
+
+.selected-row {
+  background: rgba(49, 133, 255, 0.12);
+  border-left: 3px solid var(--color-primary);
+}
+
+.workbench-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+  background: radial-gradient(circle at 30% 20%, #152a52 0%, #080f1f 55%);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 20% 10%, #152a52 0%, #080f1f 55%);
+}
+
+.login-card {
+  width: min(420px, 100%);
+  padding: 32px 28px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+}
+
+.workbench-grid-bg {
+  background-image:
+    linear-gradient(rgba(54, 214, 231, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(54, 214, 231, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.report-a4-page {
+  width: 297mm;
+  min-height: 210mm;
+  background: #fff;
+  color: #111;
+  padding: 16mm 18mm;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  margin: 0 auto 24px;
+  page-break-after: always;
+}
+
+.report-a4-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.report-a4-page th,
+.report-a4-page td {
+  border: 1px solid #333;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .report-a4-page {
+    box-shadow: none;
+    margin: 0;
+  }
+}

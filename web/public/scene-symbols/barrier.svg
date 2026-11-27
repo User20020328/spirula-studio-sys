@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>隔离护栏</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：交通设施；坐标范围：0–100。</desc>
+  <g id="barrier" data-category="交通设施" data-name="隔离护栏">
+    <path d="M16 29 h68 v42 H16 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M16 43 h68 M16 57 h68" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24 71 v15 M76 71 v15 M18 86 h12 M70 86 h12" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M22 63 l18-34 M48 63 l18-34" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

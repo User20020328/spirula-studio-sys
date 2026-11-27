@@ -1,0 +1,281 @@
+/* B 型现场记录图：纸面物理单位；屏幕仅整体缩放，不改内部比例 */
+
+.report-type-b-scale-host {
+  width: 100%;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 24px;
+}
+
+.report-type-b-scale-inner {
+  transform-origin: top center;
+  flex: 0 0 auto;
+}
+
+.report-type-b-page {
+  position: relative;
+  width: 297mm;
+  height: 210mm;
+  box-sizing: border-box;
+  background: #fff;
+  color: #000;
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', '宋体', serif;
+  /* 禁止随移动端系统字体缩放改变报告字号 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+  page: type-b-record;
+}
+
+.report-type-b-page * {
+  box-sizing: border-box;
+}
+
+.report-type-b-graphic {
+  position: absolute;
+  top: 25mm;
+  left: 20mm;
+  width: 257mm;
+  height: 170mm;
+}
+
+.report-type-b-title {
+  height: 13mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  font-size: 16pt;
+  letter-spacing: 4.2mm;
+  text-indent: 4.2mm; /* 光学居中补偿 letter-spacing */
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.report-type-b-frame {
+  position: relative;
+  width: 257mm;
+  height: 148.9mm;
+  border: 1mm solid #000;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.report-type-b-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 10.5pt;
+  line-height: 1.15;
+}
+
+.report-type-b-table th,
+.report-type-b-table td {
+  border: 0.35mm solid #000;
+  padding: 0 1.2mm;
+  vertical-align: middle;
+  font-weight: 400;
+  text-align: left;
+  overflow: hidden;
+}
+
+.report-type-b-table .row-arrive {
+  height: 6.7mm;
+}
+
+.report-type-b-table .row-place {
+  height: 5.8mm;
+}
+
+.report-type-b-table .label {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.report-type-b-table .value {
+  font-size: 10.5pt;
+  word-break: break-all;
+}
+
+.report-type-b-grid {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  /* 坐标格 5mm；线色浅于图框 */
+  background-color: #fff;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.18) 0.18mm, transparent 0.18mm),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.18) 0.18mm, transparent 0.18mm);
+  background-size: 5mm 5mm;
+  background-position: 0 0;
+  border-top: 0.35mm solid #000;
+  border-bottom: 0.35mm solid #000;
+  overflow: hidden;
+}
+
+.report-type-b-grid-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.report-type-b-grid-content img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.report-type-b-direction {
+  position: absolute;
+  top: 8mm;
+  right: 18mm;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5mm;
+  font-size: 9pt;
+  line-height: 1;
+  z-index: 2;
+  user-select: none;
+}
+
+.report-type-b-direction-arrow {
+  width: 8mm;
+  height: 14mm;
+  display: block;
+}
+
+.report-type-b-meta-corner {
+  position: absolute;
+  left: 2mm;
+  bottom: 1.5mm;
+  font-size: 8pt;
+  color: #333;
+  z-index: 2;
+  max-width: 80mm;
+  line-height: 1.2;
+}
+
+.report-type-b-notes {
+  height: 18.4mm;
+  display: flex;
+  flex-direction: column;
+  font-size: 10.5pt;
+}
+
+.report-type-b-note-line {
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-start;
+  border-bottom: 0.35mm solid #000;
+  padding: 0.4mm 1.2mm 0;
+  min-height: 4.6mm;
+}
+
+.report-type-b-note-line:last-child {
+  border-bottom: none;
+}
+
+.report-type-b-note-line .note-label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin-right: 1mm;
+}
+
+.report-type-b-note-line .note-body {
+  flex: 1 1 auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.2;
+  overflow: hidden;
+  max-height: 100%;
+}
+
+.report-type-b-draw-time {
+  justify-content: flex-end;
+  padding-right: 8mm;
+}
+
+.report-type-b-signatures {
+  height: 8.1mm;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  padding: 0 1mm;
+  font-size: 10.5pt;
+}
+
+.report-type-b-signatures span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 2mm;
+}
+
+/* 编辑态叠加层：不进打印/导出 */
+.report-type-b-edit-only {
+  /* print media hides this */
+}
+
+.report-type-b-hit {
+  cursor: pointer;
+  outline: 1.5px solid transparent;
+  transition: outline-color 120ms ease, background-color 120ms ease;
+}
+
+.report-type-b-hit:hover {
+  outline-color: rgba(49, 133, 255, 0.55);
+  background-color: rgba(49, 133, 255, 0.04);
+}
+
+.report-type-b-hit-active {
+  outline-color: rgba(49, 133, 255, 0.9) !important;
+  background-color: rgba(49, 133, 255, 0.08);
+}
+
+.report-type-b-empty-hint {
+  color: #8a93a3;
+  font-style: italic;
+  font-size: 9pt;
+}
+
+@media print {
+  @page type-b-record {
+    size: 297mm 210mm;
+    margin: 0;
+  }
+
+  .report-type-b-scale-host {
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .report-type-b-scale-inner,
+  .report-type-b-scale-inner > div {
+    width: 297mm !important;
+    height: 210mm !important;
+    transform: none !important;
+  }
+
+  .report-type-b-page {
+    box-shadow: none;
+    margin: 0;
+    page-break-after: always;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report-type-b-edit-only,
+  .no-print {
+    display: none !important;
+  }
+}

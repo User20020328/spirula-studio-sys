@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>视线方向</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：方向标识；坐标范围：0–100。</desc>
+  <g id="view_direction" data-category="方向标识" data-name="视线方向">
+    <path d="M12 50 Q50 12 88 50 Q50 88 12 50 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="50" cy="50" r="12" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M50 50 L88 18" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

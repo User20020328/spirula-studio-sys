@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>刻度尺</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：测量标注；坐标范围：0–100。</desc>
+  <g id="measurement_tape" data-category="测量标注" data-name="刻度尺">
+    <path d="M20 22 H80 V78 H20 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M28 22 v12 M38 22 v7 M48 22 v12 M58 22 v7 M68 22 v12 M28 78 v-12 M38 78 v-7 M48 78 v-12 M58 78 v-7 M68 78 v-12" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

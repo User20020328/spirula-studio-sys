@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>T形路口</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：道路标线；坐标范围：0–100。</desc>
+  <g id="road_t_junction" data-category="道路标线" data-name="T形路口">
+    <path d="M10 35 H90 M38 35 V95 M62 35 V95" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M50 5 v18 M50 52 v16 M50 82 v13" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

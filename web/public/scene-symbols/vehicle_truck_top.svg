@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>货车（俯视）</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：车辆；坐标范围：0–100。</desc>
+  <g id="vehicle_truck_top" data-category="车辆" data-name="货车（俯视）">
+    <rect x="28" y="8" width="44" height="58" rx="5" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M28 18 h44 M28 56 h44" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M22 66 h56 v18 q0 8-8 8 H30 q-8 0-8-8 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M31 72 h38 v12 H31 Z M22 76 h-6 M78 76 h6" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="23" cy="29" r="3" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="77" cy="29" r="3" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

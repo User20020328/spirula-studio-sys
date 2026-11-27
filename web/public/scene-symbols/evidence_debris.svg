@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>散落物</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：现场痕迹；坐标范围：0–100。</desc>
+  <g id="evidence_debris" data-category="现场痕迹" data-name="散落物">
+    <path d="M18 65 l12-24 13 12 8-30 15 27 17-7 3 27-27 12-25-4 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M25 74 l12-8 M55 72 l12-9 M48 44 l8 6" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

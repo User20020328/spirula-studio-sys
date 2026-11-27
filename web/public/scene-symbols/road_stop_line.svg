@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>停止线</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：道路标线；坐标范围：0–100。</desc>
+  <g id="road_stop_line" data-category="道路标线" data-name="停止线">
+    <path d="M12 22 H88 M12 78 H88" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M22 22 v56 M78 22 v56" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

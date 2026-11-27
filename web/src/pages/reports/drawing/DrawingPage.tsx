@@ -1,0 +1,525 @@
+import { App, Button, Input, InputNumber, Select, Slider, Space, Switch, Tag, Tooltip, Upload } from 'antd'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Circle,
+  Hand,
+  Image as ImageIcon,
+  Minus,
+  MousePointer2,
+  Redo2,
+  Save,
+  Square,
+  Type,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+  Ruler,
+  Shapes,
+} from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { DrawingCanvas } from '@/pages/reports/drawing/DrawingCanvas'
+import { SCENE_SYMBOLS, SYMBOL_UI_GROUPS, symbolsForGroup } from '@/domain/drawing/symbolCatalog'
+import { services } from '@/services'
+import { useDrawingSessionStore } from '@/store/useDrawingSessionStore'
+import { useReportDraftStore } from '@/store/useReportDraftStore'
+import { composeDrawingToPng } from '@/utils/composeDrawingPng'
+import { blobKeyForDrawingUpload, putBlob } from '@/services/persistence/blobStore'
+import type { DrawingTool } from '@/domain/drawing/types'
+import type { Report } from '@/services/types'
+
+const TOOLS: { id: DrawingTool; label: string; icon: ReactNode }[] = [
+  { id: 'select', label: '选择', icon: <MousePointer2 size={16} /> },
+  { id: 'pan', label: '平移', icon: <Hand size={16} /> },
+  { id: 'line', label: '直线', icon: <Minus size={16} /> },
+  { id: 'polyline', label: '折线', icon: <Shapes size={16} /> },
+  { id: 'rect', label: '矩形', icon: <Square size={16} /> },
+  { id: 'ellipse', label: '椭圆', icon: <Circle size={16} /> },
+  { id: 'arrow', label: '箭头', icon: <ArrowRight size={16} /> },
+  { id: 'text', label: '文字', icon: <Type size={16} /> },
+  { id: 'dimension', label: '尺寸', icon: <Ruler size={16} /> },
+  { id: 'basemap', label: '底图', icon: <ImageIcon size={16} /> },
+]
+
+export default function DrawingPage() {
+  const { reportId = '' } = useParams()
+  const navigate = useNavigate()
+  const { message } = App.useApp()
+  const [report, setReport] = useState<Report | null>(null)
+  const [symbolOpen, setSymbolOpen] = useState(true)
+  const [symbolGroup, setSymbolGroup] = useState('vehicle')
+  const [knownLen, setKnownLen] = useState(10)
+
+  const {
+    doc,
+    dirty,
+    saving,
+    tool,
+    selectedIds,
+    zoom,
+    showGrid,
+    snap,
+    load,
+    setTool,
+    setView,
+    setPendingSymbol,
+    commit,
+    undo,
+    redo,
+    setSaving,
+    markClean,
+    reset,
+  } = useDrawingSessionStore()
+
+  useEffect(() => {
+    void (async () => {
+      const r = await services.reports.get(reportId)
+      if (!r) return
+      setReport(r)
+      const drawing = await services.drawings.getOrCreate(reportId)
+      load(drawing)
+    })()
+    return () => reset()
+  }, [reportId, load, reset])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        void saveOnly()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const selected = useMemo(() => doc?.objects.find((o) => o.id === selectedIds[0]) ?? null, [doc, selectedIds])
+
+  const saveOnly = async () => {
+    if (!doc) return
+    setSaving('saving')
+    try {
+      const saved = await services.drawings.save(doc)
+      load(saved)
+      markClean()
+      message.success('绘图已保存')
+    } catch {
+      setSaving('error')
+      message.error('保存失败，草稿仍在内存中')
+    }
+  }
+
+  const saveAndApply = async () => {
+    if (!doc || !report) return
+    setSaving('saving')
+    try {
+      // 先保存报告字段草稿（若有）
+      const fieldsDraft = useReportDraftStore.getState().fieldsDraft
+      if (fieldsDraft) {
+        await services.reports.update(report.id, { fields: fieldsDraft })
+        useReportDraftStore.getState().hydrate(report.id, fieldsDraft)
+      }
+      const saved = await services.drawings.save(doc)
+      const png = await composeDrawingToPng(saved, 1)
+      await services.drawings.saveAndApply(saved, png)
+      markClean()
+      message.success('已保存并应用到报告主图')
+      navigate(`/reports/${reportId}/edit`)
+    } catch (err) {
+      setSaving('error')
+      message.error(`应用失败：${String(err)}`)
+    }
+  }
+
+  const importBasemap = async (file: File) => {
+    if (!doc) return
+    const key = blobKeyForDrawingUpload(doc.id, `bg-${Date.now()}-${file.name}`)
+    await putBlob(key, file, file.type || 'image/png')
+    commit({
+      type: 'setBackground',
+      background: {
+        kind: 'image',
+        imageAssetId: key,
+        opacity: 1,
+        locked: true,
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+      },
+    })
+    message.success('底图已导入（已锁定，可在属性中调整透明度）')
+    setTool('select')
+  }
+
+  if (!report || !doc) {
+    return <div style={{ padding: 24, color: 'var(--text-secondary)' }}>加载绘图…</div>
+  }
+
+  const status = saving === 'saving' ? '保存中' : saving === 'error' ? '保存失败' : dirty ? '未保存' : '已保存'
+
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, background: 'var(--bg-page)' }}>
+      <header
+        style={{
+          flex: '0 0 auto',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '8px 12px',
+          borderBottom: '1px solid var(--border-subtle)',
+          background: 'var(--bg-nav)',
+          flexWrap: 'wrap',
+        }}
+      >
+        <Button type="text" icon={<ArrowLeft size={16} />} onClick={() => navigate(`/reports/${reportId}/edit`)}>
+          返回报告
+        </Button>
+        <strong>{doc.name}</strong>
+        <Tag>{REPORT_KIND_LABEL(report.kind)}</Tag>
+        <Tag color={dirty || saving === 'error' ? 'warning' : 'success'}>{status}</Tag>
+        <Tag>{doc.calibration.status === 'calibrated' ? '比例已校准' : '未校准'}</Tag>
+        <div style={{ flex: 1 }} />
+        <Space>
+          <Tooltip title="撤销">
+            <Button icon={<Undo2 size={14} />} onClick={() => undo()} />
+          </Tooltip>
+          <Tooltip title="重做">
+            <Button icon={<Redo2 size={14} />} onClick={() => redo()} />
+          </Tooltip>
+          <Button icon={<ZoomOut size={14} />} onClick={() => setView({ zoom: Math.max(0.25, zoom * 0.9) })} />
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{Math.round(zoom * 100)}%</span>
+          <Button icon={<ZoomIn size={14} />} onClick={() => setView({ zoom: Math.min(3, zoom * 1.1) })} />
+          <Button onClick={() => setView({ zoom: 1, pan: { x: 40, y: 40 } })}>适应画布</Button>
+          <Button icon={<Save size={14} />} onClick={() => void saveOnly()} loading={saving === 'saving'}>
+            保存绘图
+          </Button>
+          <Button type="primary" onClick={() => void saveAndApply()} loading={saving === 'saving'}>
+            保存并应用到报告
+          </Button>
+        </Space>
+      </header>
+
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <aside
+          style={{
+            width: 52,
+            flex: '0 0 auto',
+            borderRight: '1px solid var(--border-subtle)',
+            background: 'var(--bg-panel)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            padding: '8px 0',
+            gap: 4,
+          }}
+        >
+          {TOOLS.map((t) => (
+            <Tooltip key={t.id} title={t.label} placement="right">
+              <Button
+                type={tool === t.id ? 'primary' : 'text'}
+                icon={t.icon}
+                onClick={() => setTool(t.id)}
+                style={{ width: 36, height: 36 }}
+              />
+            </Tooltip>
+          ))}
+          <Tooltip title="场景图符" placement="right">
+            <Button
+              type={symbolOpen ? 'primary' : 'text'}
+              onClick={() => setSymbolOpen((v) => !v)}
+              style={{ width: 36, height: 36, fontSize: 11 }}
+            >
+              符
+            </Button>
+          </Tooltip>
+        </aside>
+
+        {symbolOpen ? (
+          <aside
+            style={{
+              width: 220,
+              flex: '0 0 auto',
+              borderRight: '1px solid var(--border-subtle)',
+              background: 'var(--bg-elevated)',
+              display: 'flex',
+              flexDirection: 'column',
+              minHeight: 0,
+            }}
+          >
+            <div style={{ padding: 8 }}>
+              <Select
+                size="small"
+                style={{ width: '100%' }}
+                value={symbolGroup}
+                options={SYMBOL_UI_GROUPS.map((g) => ({ value: g.key, label: g.label }))}
+                onChange={setSymbolGroup}
+              />
+            </div>
+            <div style={{ flex: 1, overflow: 'auto', padding: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              {symbolsForGroup(symbolGroup).map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    setPendingSymbol(s.id)
+                    setTool('symbol')
+                  }}
+                  style={{
+                    background: 'var(--bg-panel)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 6,
+                    padding: 6,
+                    cursor: 'pointer',
+                    color: 'var(--text-secondary)',
+                    fontSize: 11,
+                  }}
+                >
+                  <img src={s.href} alt={s.nameZh} style={{ width: '100%', height: 48, objectFit: 'contain' }} />
+                  <div>{s.nameZh}</div>
+                </button>
+              ))}
+            </div>
+            <div style={{ padding: 8, fontSize: 11, color: 'var(--text-muted)' }}>共 {SCENE_SYMBOLS.length} 个常用图符</div>
+          </aside>
+        ) : null}
+
+        <DrawingCanvas />
+
+        <aside
+          style={{
+            width: 260,
+            flex: '0 0 auto',
+            borderLeft: '1px solid var(--border-subtle)',
+            background: 'var(--bg-panel)',
+            padding: 12,
+            overflow: 'auto',
+            minHeight: 0,
+          }}
+        >
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>属性</div>
+          {!selected ? (
+            <Space direction="vertical" style={{ width: '100%' }} size={8}>
+              <div>画布 {doc.width}×{doc.height}</div>
+              <div>
+                网格 <Switch checked={showGrid} onChange={(v) => setView({ showGrid: v })} />
+              </div>
+              <div>
+                吸附 <Switch checked={snap} onChange={(v) => setView({ snap: v })} />
+              </div>
+              <div>
+                底图透明度
+                <Slider
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={doc.background.opacity}
+                  onChange={(v) =>
+                    commit({ type: 'setBackground', background: { ...doc.background, opacity: v } })
+                  }
+                />
+              </div>
+              <div>
+                底图锁定{' '}
+                <Switch
+                  checked={doc.background.locked}
+                  onChange={(v) => commit({ type: 'setBackground', background: { ...doc.background, locked: v } })}
+                />
+              </div>
+              <Upload
+                accept="image/*"
+                showUploadList={false}
+                beforeUpload={(file) => {
+                  void importBasemap(file)
+                  return false
+                }}
+              >
+                <Button block icon={<ImageIcon size={14} />}>
+                  导入底图
+                </Button>
+              </Upload>
+              <Button
+                block
+                onClick={() =>
+                  commit({
+                    type: 'setBackground',
+                    background: { ...doc.background, kind: 'grid', imageAssetId: undefined },
+                  })
+                }
+              >
+                使用网格背景
+              </Button>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                校准：切换到尺寸工具，按住 Alt 点击两点，再输入已知长度。当前单位 {doc.calibration.unit}。
+              </div>
+              <InputNumber
+                size="small"
+                value={knownLen}
+                onChange={(v) => setKnownLen(Number(v) || 0)}
+                addonBefore="参考长度"
+              />
+            </Space>
+          ) : (
+            <Space direction="vertical" style={{ width: '100%' }} size={8}>
+              <div>
+                {selected.type} · {selected.id}
+              </div>
+              <div>
+                描边
+                <Input
+                  size="small"
+                  value={selected.style.stroke}
+                  onChange={(e) =>
+                    commit({ type: 'updateObject', id: selected.id, patch: { style: { ...selected.style, stroke: e.target.value } } })
+                  }
+                />
+              </div>
+              <div>
+                线宽
+                <InputNumber
+                  size="small"
+                  min={1}
+                  max={20}
+                  value={selected.style.strokeWidth}
+                  onChange={(v) =>
+                    commit({
+                      type: 'updateObject',
+                      id: selected.id,
+                      patch: { style: { ...selected.style, strokeWidth: Number(v) || 1 } },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                透明度
+                <Slider
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={selected.style.opacity}
+                  onChange={(v) =>
+                    commit({ type: 'updateObject', id: selected.id, patch: { style: { ...selected.style, opacity: v } } })
+                  }
+                />
+              </div>
+              <div>
+                旋转
+                <InputNumber
+                  size="small"
+                  value={selected.transform.rotation}
+                  onChange={(v) =>
+                    commit({
+                      type: 'updateObject',
+                      id: selected.id,
+                      patch: { transform: { ...selected.transform, rotation: Number(v) || 0 } },
+                    })
+                  }
+                />
+              </div>
+              {selected.type === 'text' ? (
+                <Input
+                  value={selected.text}
+                  onChange={(e) => commit({ type: 'updateObject', id: selected.id, patch: { text: e.target.value } })}
+                />
+              ) : null}
+              <div>
+                图层
+                <Select
+                  size="small"
+                  style={{ width: '100%' }}
+                  value={selected.layerId}
+                  options={doc.layers.map((l) => ({ value: l.id, label: l.name }))}
+                  onChange={(layerId) => commit({ type: 'updateObject', id: selected.id, patch: { layerId } })}
+                />
+              </div>
+            </Space>
+          )}
+
+          <div style={{ marginTop: 16, fontWeight: 600 }}>图层</div>
+          <Space direction="vertical" style={{ width: '100%', marginTop: 8 }}>
+            {[...doc.layers]
+              .sort((a, b) => b.order - a.order)
+              .map((layer) => (
+                <div
+                  key={layer.id}
+                  style={{
+                    display: 'flex',
+                    gap: 6,
+                    alignItems: 'center',
+                    fontSize: 12,
+                    padding: '4px 6px',
+                    background: 'var(--bg-elevated)',
+                    borderRadius: 4,
+                  }}
+                >
+                  <Switch
+                    size="small"
+                    checked={layer.visible}
+                    onChange={(visible) =>
+                      commit({
+                        type: 'setLayers',
+                        layers: doc.layers.map((l) => (l.id === layer.id ? { ...l, visible } : l)),
+                      })
+                    }
+                  />
+                  <Input
+                    size="small"
+                    value={layer.name}
+                    onChange={(e) =>
+                      commit({
+                        type: 'setLayers',
+                        layers: doc.layers.map((l) => (l.id === layer.id ? { ...l, name: e.target.value } : l)),
+                      })
+                    }
+                  />
+                  <Button
+                    size="small"
+                    type="text"
+                    onClick={() =>
+                      commit({
+                        type: 'setLayers',
+                        layers: doc.layers.map((l) => (l.id === layer.id ? { ...l, locked: !l.locked } : l)),
+                      })
+                    }
+                  >
+                    {layer.locked ? '锁' : '开'}
+                  </Button>
+                </div>
+              ))}
+          </Space>
+        </aside>
+      </div>
+
+      <footer
+        style={{
+          flex: '0 0 auto',
+          padding: '4px 12px',
+          borderTop: '1px solid var(--border-subtle)',
+          background: 'var(--bg-nav)',
+          fontSize: 12,
+          color: 'var(--text-muted)',
+          display: 'flex',
+          gap: 16,
+        }}
+      >
+        <span>工具：{TOOLS.find((t) => t.id === tool)?.label}</span>
+        <span>缩放：{Math.round(zoom * 100)}%</span>
+        <span>单位：{doc.calibration.unit}</span>
+        <span>比例：{doc.calibration.status === 'calibrated' ? '已校准' : '未校准'}</span>
+        <span>提示：Space 平移 · Del 删除 · Ctrl+Z 撤销 · Ctrl+S 保存</span>
+      </footer>
+
+      <style>{`
+        @media print {
+          .drawing-edit-chrome { display: none !important; }
+        }
+      `}</style>
+    </div>
+  )
+}
+
+function REPORT_KIND_LABEL(kind: string) {
+  return kind === 'scene' ? '现场实景记录图' : '现场记录图'
+}

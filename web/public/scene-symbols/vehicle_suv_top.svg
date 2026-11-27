@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>SUV/越野车（俯视）</title>
+  <desc>与小型汽车同系的现场图俯视符号，车身略宽；y 小端为车头。</desc>
+  <g id="vehicle_suv_top" data-category="车辆" data-name="SUV/越野车（俯视）">
+    <rect x="22" y="10" width="56" height="80" rx="10" ry="10"
+          stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M32 13 H68 M32 87 H68"
+          stroke="#000" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M30 28 H70 M30 72 H70"
+          stroke="#000" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M26 16 V27 M74 16 V27 M26 73 V84 M74 73 V84"
+          stroke="#000" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

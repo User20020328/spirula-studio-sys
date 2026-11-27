@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>坐姿人员</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：人员；坐标范围：0–100。</desc>
+  <g id="person_seated" data-category="人员" data-name="坐姿人员">
+    <circle cx="43" cy="18" r="8" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M43 26 L49 48 L68 52 L78 72 M49 48 L31 58 L25 82 M49 48 L61 35 M31 58 L48 66 L67 66" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

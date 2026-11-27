@@ -1,0 +1,29 @@
+:root {
+  --bg-page: #080f1f;
+  --bg-nav: #0b1426;
+  --bg-panel: #111e35;
+  --bg-elevated: #172740;
+  --bg-input: #0c172a;
+  --color-primary: #3185ff;
+  --color-primary-hover: #5ba0ff;
+  --color-accent: #36d6e7;
+  --text-primary: #edf3ff;
+  --text-secondary: #9aabc5;
+  --text-muted: #71839f;
+  --border-subtle: rgba(140, 170, 220, 0.16);
+  --color-success: #35c98d;
+  --color-warning: #f2b84b;
+  --color-error: #f56c78;
+  --radius-card: 10px;
+  --space-base: 8px;
+  --motion-fast: 180ms;
+  --nav-width: 224px;
+  --header-height: 60px;
+  --glow-primary: 0 0 20px rgba(49, 133, 255, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+  }
+}

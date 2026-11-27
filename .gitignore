@@ -1,0 +1,23 @@
+# Dependencies & build
+web/node_modules/
+web/dist/
+web/dist-ssr/
+
+# Logs & local
+*.log
+*.local
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local artifacts / exports
+web/artifacts/
+
+# Env
+.env
+.env.*
+!.env.example

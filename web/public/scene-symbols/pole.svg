@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>立杆/电杆</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：环境设施；坐标范围：0–100。</desc>
+  <g id="pole" data-category="环境设施" data-name="立杆/电杆">
+    <circle cx="50" cy="50" r="11" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="50" cy="50" r="3" fill="#000"/><path d="M50 5 v34 M50 61 v34 M5 50 h34 M61 50 h34" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

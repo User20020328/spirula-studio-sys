@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>锥形桶</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：交通设施；坐标范围：0–100。</desc>
+  <g id="traffic_cone" data-category="交通设施" data-name="锥形桶">
+    <path d="M50 12 L69 79 H31 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M41 46 h18 M36 65 h28" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M25 81 h50 v8 H25 Z" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

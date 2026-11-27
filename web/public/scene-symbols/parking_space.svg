@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>停车位</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：道路标线；坐标范围：0–100。</desc>
+  <g id="parking_space" data-category="道路标线" data-name="停车位">
+    <path d="M18 12 V88 M82 12 V88 M18 12 H82" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="50" y="66" text-anchor="middle" font-family="Arial,sans-serif" font-size="40" fill="none" stroke="#000" stroke-width="1.6">P</text>
+  </g>
+</svg>

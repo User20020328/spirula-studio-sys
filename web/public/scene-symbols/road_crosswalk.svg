@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>人行横道</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：道路标线；坐标范围：0–100。</desc>
+  <g id="road_crosswalk" data-category="道路标线" data-name="人行横道">
+    <path d="M12 10 v80 M88 10 v80" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18 18 h64 v8 H18 Z M18 36 h64 v8 H18 Z M18 54 h64 v8 H18 Z M18 72 h64 v8 H18 Z" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

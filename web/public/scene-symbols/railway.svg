@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>铁路轨道</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：道路标线；坐标范围：0–100。</desc>
+  <g id="railway" data-category="道路标线" data-name="铁路轨道">
+    <path d="M25 5 V95 M75 5 V95 M10 15 H90 M10 35 H90 M10 55 H90 M10 75 H90 M10 95 H90" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>

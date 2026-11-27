@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="100mm" height="100mm" viewBox="0 0 100 100" version="1.1">
+  <title>倒地/受伤人员示意</title>
+  <desc>Spirula Studio 基础现场平面图元；分类：人员；坐标范围：0–100。</desc>
+  <g id="person_injured" data-category="人员" data-name="倒地/受伤人员示意">
+    <circle cx="24" cy="31" r="7" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M31 35 L55 48 L76 43 M55 48 L46 69 L27 80 M55 48 L69 69 L85 76" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M45 18 l8 8 -8 8 -8-8 Z" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>
