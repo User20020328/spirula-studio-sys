@@ -16,7 +16,7 @@ import type {
 
 const now = () => new Date().toISOString()
 
-export const SEED_VERSION = 6
+export const SEED_VERSION = 7
 
 function trainSnap(speed: 'fast' | 'balanced' | 'high_detail', algorithm: '3dgs' | 'mip' | '3dgut' = '3dgs') {
   return resolveTrainingConfig({ speedPreset: speed, algorithm })
@@ -26,32 +26,40 @@ export function buildSeedData() {
   const projects: Project[] = [
     {
       id: 'proj-intersection',
-      name: '演示项目 A',
+      name: '演示案件 A',
       code: 'DEMO-2026-001',
       location: '上海市浦东新区张杨路与世纪大道交叉口',
-      description: '现场三维重建与俯视报告制作（演示数据）。',
+      description: '演示：路口碰撞事故现场三维与现场图编制。人员与号牌均为演示虚构。',
       status: 'active',
       primaryModelId: 'model-intersection-main',
+      accidentOccurredAt: '2026-01-12T08:40:00.000Z',
+      assigneeName: '演示承办员甲',
+      handlingUnit: '演示交警大队（非真实单位）',
+      notes: '演示备注：用于系统联调，非真实办案信息。',
       createdAt: '2026-01-12T08:00:00.000Z',
       updatedAt: now(),
     },
     {
       id: 'proj-parking',
-      name: '演示项目 B',
+      name: '演示案件 B',
       code: 'DEMO-2026-002',
       location: '杭州市西湖区文三路',
-      description: '标线、设施与车辆位置记录（演示数据）。',
+      description: '演示：停车场刮擦事故现场资料整理。',
       status: 'active',
+      accidentOccurredAt: '2026-02-03T07:20:00.000Z',
+      assigneeName: '演示承办员乙',
+      handlingUnit: '演示交警中队（非真实单位）',
       createdAt: '2026-02-03T09:30:00.000Z',
       updatedAt: now(),
     },
     {
       id: 'proj-campus',
-      name: '演示项目 C',
+      name: '演示案件 C',
       code: 'DEMO-2026-003',
       location: '苏州市工业园区星湖街 328 号',
-      description: '通行条件与平面示意图编制（演示数据）。',
+      description: '演示：园区道路通行条件记录。',
       status: 'active',
+      // 故意缺少事故时间等字段，用于验证「未填写」兼容
       createdAt: '2026-03-18T10:15:00.000Z',
       updatedAt: now(),
     },

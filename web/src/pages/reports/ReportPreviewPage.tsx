@@ -5,8 +5,10 @@ import { ReportA4Preview } from '@/components/reports/ReportA4Preview'
 import { ReportSourcePanel } from '@/components/reports/ReportSourcePanel'
 import { canExport } from '@/domain/projectReports'
 import { EXPORT_DPI } from '@/domain/recordTypeBLayout'
+import { TYPE_C_EXPORT_DPI, TYPE_C_PAGE } from '@/domain/sceneTypeCLayout'
 import { services } from '@/services'
 import { downloadBlob, exportTypeBNodeToPng } from '@/utils/exportTypeBPng'
+import { buildExportFileName, exportReportSheetRaster } from '@/utils/exportReportSheetRaster'
 import type { ModelAsset, Project, Report, ScreenshotAsset } from '@/services/types'
 
 export default function ReportPreviewPage() {
@@ -35,7 +37,7 @@ export default function ReportPreviewPage() {
     <div>
       <Space className="no-print" style={{ marginBottom: 16 }}>
         <Button onClick={() => navigate('/reports')}>返回列表</Button>
-        <Button onClick={() => navigate(`/projects/${report.projectId}?tab=reports`)}>返回项目</Button>
+        <Button onClick={() => navigate(`/projects/${report.projectId}?tab=reports`)}>返回案件</Button>
         <Button type="primary" onClick={() => navigate(`/reports/${report.id}/edit`)}>编辑</Button>
         <Button onClick={() => window.print()} disabled={report.kind !== 'record' && !canExport(report)}>
           打印 / 保存为 PDF
@@ -56,6 +58,64 @@ export default function ReportPreviewPage() {
           >
             导出 PNG
           </Button>
+        ) : null}
+        {report.kind === 'scene' ? (
+          <>
+            <Button
+              disabled={!canExport(report)}
+              onClick={() => {
+                const node = previewHostRef.current?.querySelector('.report-type-c-page') as HTMLElement | null
+                if (!node) {
+                  message.error('未找到 C/D 型纸面节点')
+                  return
+                }
+                void exportReportSheetRaster(node, { format: 'png', dpi: TYPE_C_EXPORT_DPI, page: TYPE_C_PAGE })
+                  .then((blob) =>
+                    downloadBlob(
+                      blob,
+                      buildExportFileName({
+                        projectCode: project?.code || report.code,
+                        reportKind: 'scene',
+                        sceneDiagramKind: report.fields.sceneDiagramKind,
+                        format: 'png',
+                        draft: report.status !== 'generated',
+                      }),
+                    ),
+                  )
+                  .then(() => message.success('已导出 PNG'))
+                  .catch((err) => message.error(String(err)))
+              }}
+            >
+              导出 PNG
+            </Button>
+            <Button
+              disabled={!canExport(report)}
+              onClick={() => {
+                const node = previewHostRef.current?.querySelector('.report-type-c-page') as HTMLElement | null
+                if (!node) {
+                  message.error('未找到 C/D 型纸面节点')
+                  return
+                }
+                void exportReportSheetRaster(node, { format: 'jpeg', dpi: TYPE_C_EXPORT_DPI, page: TYPE_C_PAGE })
+                  .then((blob) =>
+                    downloadBlob(
+                      blob,
+                      buildExportFileName({
+                        projectCode: project?.code || report.code,
+                        reportKind: 'scene',
+                        sceneDiagramKind: report.fields.sceneDiagramKind,
+                        format: 'jpeg',
+                        draft: report.status !== 'generated',
+                      }),
+                    ),
+                  )
+                  .then(() => message.success('已导出 JPEG'))
+                  .catch((err) => message.error(String(err)))
+              }}
+            >
+              导出 JPEG
+            </Button>
+          </>
         ) : null}
       </Space>
       <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16 }}>

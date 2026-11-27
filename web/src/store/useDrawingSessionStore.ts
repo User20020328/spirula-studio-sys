@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { applyDrawingOp, invertDrawingOp, type DrawingOp } from '@/domain/drawing/ops'
-import type { DrawingDocument, DrawingTool, Vec2 } from '@/domain/drawing/types'
+import { migrateDrawingDocument } from '@/domain/drawing/migrateDrawingDocument'
+import type { DrawingDocument, DrawingTool, LineStyleCode, Vec2 } from '@/domain/drawing/types'
 
 interface HistoryEntry {
   op: DrawingOp
@@ -18,6 +19,8 @@ interface DrawingSessionState {
   showGrid: boolean
   snap: boolean
   pendingSymbolId?: string
+  /** 新绘直线/折线等对象的默认表 D.1 图线代号 */
+  defaultLineStyleCode: LineStyleCode
   undoStack: HistoryEntry[]
   redoStack: HistoryEntry[]
   load: (doc: DrawingDocument) => void
@@ -25,6 +28,7 @@ interface DrawingSessionState {
   setSelected: (ids: string[]) => void
   setView: (partial: Partial<Pick<DrawingSessionState, 'pan' | 'zoom' | 'showGrid' | 'snap'>>) => void
   setPendingSymbol: (id?: string) => void
+  setDefaultLineStyleCode: (code: LineStyleCode) => void
   commit: (op: DrawingOp) => void
   undo: () => void
   redo: () => void
@@ -48,11 +52,12 @@ export const useDrawingSessionStore = create<DrawingSessionState>((set, get) => 
   tool: 'select',
   selectedIds: [],
   ...initialView,
+  defaultLineStyleCode: 'A',
   undoStack: [],
   redoStack: [],
   load: (doc) =>
     set({
-      doc,
+      doc: migrateDrawingDocument(doc),
       dirty: false,
       saving: 'idle',
       selectedIds: [],
@@ -60,12 +65,14 @@ export const useDrawingSessionStore = create<DrawingSessionState>((set, get) => 
       redoStack: [],
       tool: 'select',
       pendingSymbolId: undefined,
+      defaultLineStyleCode: 'A',
       ...initialView,
     }),
   setTool: (tool) => set({ tool }),
   setSelected: (selectedIds) => set({ selectedIds }),
   setView: (partial) => set(partial),
   setPendingSymbol: (pendingSymbolId) => set({ pendingSymbolId, tool: pendingSymbolId ? 'symbol' : get().tool }),
+  setDefaultLineStyleCode: (defaultLineStyleCode) => set({ defaultLineStyleCode }),
   commit: (op) => {
     const { doc } = get()
     if (!doc) return
@@ -113,6 +120,7 @@ export const useDrawingSessionStore = create<DrawingSessionState>((set, get) => 
       undoStack: [],
       redoStack: [],
       pendingSymbolId: undefined,
+      defaultLineStyleCode: 'A',
       ...initialView,
     }),
 }))

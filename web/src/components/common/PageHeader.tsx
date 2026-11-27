@@ -13,10 +13,10 @@ interface Props {
 
 export function PageHeader({ title, description, breadcrumb, extra, onBack, backTitle = '返回' }: Props) {
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div className="page-header" style={{ marginBottom: 20 }}>
       {breadcrumb?.length ? (
         <Breadcrumb
-          style={{ marginBottom: 12 }}
+          style={{ marginBottom: 10 }}
           items={breadcrumb.map((b) => ({ title: b.title, href: b.href }))}
         />
       ) : null}
@@ -34,11 +34,11 @@ export function PageHeader({ title, description, breadcrumb, extra, onBack, back
             </Tooltip>
           ) : null}
           <div style={{ minWidth: 0 }}>
-            <Typography.Title level={3} style={{ margin: 0, color: 'var(--text-primary)' }}>
+            <Typography.Title level={3} style={{ margin: 0, color: 'var(--text-primary)', letterSpacing: '0.02em' }}>
               {title}
             </Typography.Title>
             {description ? (
-              <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
+              <Typography.Paragraph type="secondary" style={{ marginTop: 6, marginBottom: 0 }}>
                 {description}
               </Typography.Paragraph>
             ) : null}

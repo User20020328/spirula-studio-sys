@@ -1,5 +1,13 @@
 /** 现场绘图文档 — 与页面组件解耦的可序列化模型 */
 
+import {
+  GBT_SYMBOL_LIBRARY_ID,
+  GBT_SYMBOL_LIBRARY_VERSION,
+} from './gbtSymbolCatalog'
+import { DEFAULT_PAPER_LINE_WIDTH_B_MM, type LineStyleCode } from './lineStyles'
+
+export type { LineStyleCode }
+
 export type DrawingUnit = 'm' | 'cm' | 'mm'
 
 export interface Vec2 {
@@ -23,6 +31,8 @@ export interface DrawingStyle {
   opacity: number
   fontSize?: number
   fontFamily?: string
+  /** 表 D.1 标准图线代号；缺省则按自定义 strokeWidth/dash 绘制 */
+  lineStyleCode?: LineStyleCode
 }
 
 export type DrawingTool =
@@ -106,6 +116,8 @@ export interface SymbolObject extends DrawingObjectBase {
   symbolId: string
   width: number
   height: number
+  /** 无法映射到 GB/T 库的旧符号，仍可读，提示替换 */
+  legacySymbol?: boolean
 }
 
 export interface DimensionObject extends DrawingObjectBase {
@@ -149,7 +161,8 @@ export interface DrawingCalibration {
 export interface DrawingDocument {
   id: string
   reportId: string
-  version: 1
+  /** 1 = 旧文档；2 = GB/T 11797 符号库 + 标准图线字段 */
+  version: 1 | 2
   name: string
   width: number
   height: number
@@ -159,6 +172,10 @@ export interface DrawingDocument {
   objects: DrawingObject[]
   createdAt: string
   updatedAt: string
+  symbolLibraryId?: string
+  symbolLibraryVersion?: string
+  /** 纸面线宽基准 b（mm），默认 0.5 */
+  paperLineWidthBMm?: number
 }
 
 export const DEFAULT_STYLE: DrawingStyle = {
@@ -168,6 +185,7 @@ export const DEFAULT_STYLE: DrawingStyle = {
   opacity: 1,
   fontSize: 14,
   fontFamily: 'Noto Serif SC, SimSun, serif',
+  lineStyleCode: 'A',
 }
 
 export function createEmptyDrawing(reportId: string, id: string): DrawingDocument {
@@ -175,7 +193,7 @@ export function createEmptyDrawing(reportId: string, id: string): DrawingDocumen
   return {
     id,
     reportId,
-    version: 1,
+    version: 2,
     name: '现场绘图',
     width: 1200,
     height: 800,
@@ -197,5 +215,8 @@ export function createEmptyDrawing(reportId: string, id: string): DrawingDocumen
     objects: [],
     createdAt: now,
     updatedAt: now,
+    symbolLibraryId: GBT_SYMBOL_LIBRARY_ID,
+    symbolLibraryVersion: GBT_SYMBOL_LIBRARY_VERSION,
+    paperLineWidthBMm: DEFAULT_PAPER_LINE_WIDTH_B_MM,
   }
 }

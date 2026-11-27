@@ -47,7 +47,7 @@ export function ReportA4Preview({
     return () => {
       if (revoked) URL.revokeObjectURL(revoked)
     }
-  }, [report.mainImageAssetId, screenshotDataUrl])
+  }, [report.mainImageAssetId, screenshotDataUrl, report.drawingRevision])
 
   const kind = normalizeReportKind(report.kind)
   if (kind === 'record') {
@@ -64,19 +64,14 @@ export function ReportA4Preview({
     )
   }
   return (
-    <div
-      className={interactive ? 'report-scene-interactive' : undefined}
-      onClick={() => onZoneClick?.('header')}
-      role={interactive ? 'presentation' : undefined}
-    >
-      <ReportDocumentScene report={report} imageUrl={imageUrl} />
-      {interactive ? (
-        <div className="no-print report-scene-draw-link">
-          <button type="button" className="ant-btn ant-btn-link" onClick={() => onZoneClick?.('surface', 'mainImage')}>
-            编辑主图 / 进入现场绘图
-          </button>
-        </div>
-      ) : null}
-    </div>
+    <ReportDocumentScene
+      report={report}
+      imageUrl={imageUrl}
+      interactive={interactive}
+      onZoneClick={onZoneClick}
+      highlightField={highlightField}
+      useScaleHost={useScaleHost}
+      scale={scale}
+    />
   )
 }

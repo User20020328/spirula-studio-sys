@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "export:type-b": "node scripts/export-type-b-samples.mjs"
+    "export:type-b": "node scripts/export-type-b-samples.mjs",
+    "gen:gbt-catalog": "node scripts/gen-gbt-catalog.mjs",
+    "sample:gbt": "node scripts/build-gbt-sample.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

@@ -75,9 +75,9 @@ export default function TrainingDetailPage() {
     <div>
       <PageHeader
         title={task.name}
-        breadcrumb={[{ title: '训练任务', href: '/training' }, { title: task.name }]}
+        breadcrumb={[{ title: '现场重建', href: '/training' }, { title: task.name }]}
         onBack={() => navigate('/training')}
-        backTitle="返回训练任务"
+        backTitle="返回现场重建"
         extra={
           <Space>
             <StatusBadge
@@ -104,71 +104,81 @@ export default function TrainingDetailPage() {
       <Progress percent={progress} status={task.status === 'failed' ? 'exception' : 'active'} />
       <Row gutter={16} style={{ marginTop: 16 }}>
         <Col xs={24} lg={8}>
-          <Card className="panel-card" title="训练参数快照">
+          <Card className="panel-card" title="重建概况">
             <Descriptions column={1} size="small">
-              <Descriptions.Item label="方案">{TRAINING_SPEED_PRESET_META[task.speedPreset]?.title ?? task.speedPreset}</Descriptions.Item>
-              <Descriptions.Item label="数据集">{task.datasetId}</Descriptions.Item>
-              {task.datasetRevision != null ? (
-                <Descriptions.Item label="数据集版本">rev {task.datasetRevision}</Descriptions.Item>
-              ) : null}
-              {summary.map((row) => (
-                <Descriptions.Item key={row.label} label={row.label}>
-                  {row.value}
-                </Descriptions.Item>
-              ))}
+              <Descriptions.Item label="重建方案">{TRAINING_SPEED_PRESET_META[task.speedPreset]?.title ?? task.speedPreset}</Descriptions.Item>
+              <Descriptions.Item label="现场资料">{task.datasetId}</Descriptions.Item>
+              <Descriptions.Item label="当前阶段">
+                {task.status === 'completed' ? '已完成' : task.status === 'failed' ? '失败' : `处理中 ${task.currentIteration}/${task.iterations}`}
+              </Descriptions.Item>
+              <Descriptions.Item label="预计剩余">{task.etaSec != null ? `${task.etaSec}s` : '—'}</Descriptions.Item>
             </Descriptions>
-            {task.configCustomized ? <Tag color="warning">创建时已自定义</Tag> : null}
             {task.status === 'failed' ? (
               <p style={{ fontSize: 12, marginTop: 8, color: 'var(--text-muted)' }}>失败任务保留配置与日志，可修改后重新提交。</p>
             ) : null}
           </Card>
         </Col>
         <Col xs={24} lg={8}>
-          <Card className="panel-card" title="当前迭代预览">
+          <Card className="panel-card" title="处理预览">
             <div style={{ height: 220, background: 'linear-gradient(135deg,#0c172a,#3185ff33)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              迭代 {task.currentIteration} 渲染预览
+              进度预览（迭代 {task.currentIteration}）
             </div>
           </Card>
         </Col>
         <Col xs={24} lg={8}>
-          <Card className="panel-card" title="指标">
-            <Row gutter={8}>
-              <Col span={12}><Statistic title="Loss" value={task.loss ?? '—'} /></Col>
-              <Col span={12}><Statistic title="PSNR" value={task.psnr ?? '—'} /></Col>
-              <Col span={12}><Statistic title="ETA(s)" value={task.etaSec ?? '—'} /></Col>
+          <Card className="panel-card" title="成果入口">
+            {task.status === 'completed' ? (
+              <Button
+                type="primary"
+                block
+                onClick={() => {
+                  void services.models.getByTrainingTask(task.id).then((model) => {
+                    if (model) navigate(`/models/${model.id}/workbench`)
+                    else message.info('未找到关联三维成果')
+                  })
+                }}
+              >
+                查看三维现场
+              </Button>
+            ) : (
+              <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>完成后可在此打开三维现场。本进度来自服务端重建任务，不代表事故鉴定结论。</p>
+            )}
+            <Row gutter={8} style={{ marginTop: 12 }}>
               <Col span={12}><Statistic title="耗时(s)" value={task.elapsedSec} /></Col>
+              <Col span={12}><Statistic title="进度%" value={progress} /></Col>
             </Row>
           </Card>
         </Col>
       </Row>
-      <Card className="panel-card" style={{ marginTop: 16 }} title="训练曲线">
+      <Card className="panel-card" style={{ marginTop: 16 }} title="处理详情（技术）">
+        <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>以下为重建任务技术细节：训练迭代、算法指标、检查点等。</p>
+        <Descriptions column={2} size="small" style={{ marginBottom: 12 }}>
+          {task.datasetRevision != null ? (
+            <Descriptions.Item label="数据集版本">rev {task.datasetRevision}</Descriptions.Item>
+          ) : null}
+          {summary.map((row) => (
+            <Descriptions.Item key={row.label} label={row.label}>
+              {row.value}
+            </Descriptions.Item>
+          ))}
+          <Descriptions.Item label="Loss">{task.loss ?? '—'}</Descriptions.Item>
+          <Descriptions.Item label="PSNR">{task.psnr ?? '—'}</Descriptions.Item>
+        </Descriptions>
+        {task.configCustomized ? <Tag color="warning">创建时已自定义</Tag> : null}
         {chartOption ? (
-          <ReactECharts ref={chartRef} option={chartOption} style={{ height: 280 }} opts={{ renderer: 'canvas' }} />
+          <ReactECharts ref={chartRef} option={chartOption} style={{ height: 240 }} opts={{ renderer: 'canvas' }} />
         ) : (
-          <p>指标尚未生成，请等待训练迭代…</p>
+          <p>指标曲线尚未生成…</p>
         )}
+        <div style={{ marginTop: 12 }}>
+          <strong>日志</strong>
+          <LogViewer lines={logs} />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <strong>检查点</strong>
+          <ul>{checkpoints.map((c) => <li key={c.id}>{c.iteration} · {c.createdAt}</li>)}</ul>
+        </div>
       </Card>
-      <Card className="panel-card" style={{ marginTop: 16 }} title="日志">
-        <LogViewer lines={logs} />
-      </Card>
-      <Card className="panel-card" style={{ marginTop: 16 }} title="检查点">
-        <ul>{checkpoints.map((c) => <li key={c.id}>{c.iteration} · {c.createdAt}</li>)}</ul>
-      </Card>
-      {task.status === 'completed' ? (
-        <Space style={{ marginTop: 16 }}>
-          <Button
-            type="primary"
-            onClick={() => {
-              void services.models.getByTrainingTask(task.id).then((model) => {
-                if (model) navigate(`/models/${model.id}/workbench`)
-                else message.info('未找到关联模型')
-              })
-            }}
-          >
-            打开模型工作台
-          </Button>
-        </Space>
-      ) : null}
     </div>
   )
 }

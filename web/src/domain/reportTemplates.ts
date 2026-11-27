@@ -24,7 +24,7 @@ export const REPORT_KIND_META: Record<
   },
   scene: {
     title: '现场实景记录图',
-    purpose: '实景影像、痕迹位置、车辆姿态与行驶方向',
+    purpose: '实景影像标注（C 型）或俯瞰实景标注（D 型）；与符号现场记录图分流',
     documentTitle: '道路交通事故现场实景记录图',
     needsModel: false,
     allowImportImageOnly: true,
@@ -46,10 +46,17 @@ const COMMON_KEYS = [
 ] as const
 
 const RECORD_KEYS = ['scale', 'baseline', 'scaleVerified', 'plan_unit'] as const
+const SCENE_KEYS = [
+  'sceneDiagramKind',
+  'drawTime',
+  'captureHeight',
+  'borderMm',
+  'sceneDrawingDocumentId',
+] as const
 
 export const FIELDS_SCHEMA: Record<ReportKind, readonly string[]> = {
   record: [...COMMON_KEYS, ...RECORD_KEYS],
-  scene: COMMON_KEYS,
+  scene: [...COMMON_KEYS, ...SCENE_KEYS],
 }
 
 export const FIELD_LABELS: Record<string, string> = {
@@ -68,12 +75,21 @@ export const FIELD_LABELS: Record<string, string> = {
   baseline: '参照基准',
   scaleVerified: '比例已验证',
   plan_unit: '图面单位',
+  sceneDiagramKind: '实景图类别',
+  drawTime: '绘图时间',
+  captureHeight: '拍摄高度(mm)',
+  borderMm: '图框线宽(mm)',
+  sceneDrawingDocumentId: '实景绘图文档',
 }
 
 export function emptyFieldsForKind(kind: ReportKind): Record<string, string> {
   const fields: Record<string, string> = {}
   for (const key of FIELDS_SCHEMA[kind]) {
-    fields[key] = key === 'north' ? '上北下南' : key === 'scaleVerified' ? 'false' : ''
+    if (key === 'north') fields[key] = '上北下南'
+    else if (key === 'scaleVerified') fields[key] = 'false'
+    else if (key === 'sceneDiagramKind') fields[key] = 'real_scene'
+    else if (key === 'borderMm') fields[key] = '1.0'
+    else fields[key] = ''
   }
   return fields
 }

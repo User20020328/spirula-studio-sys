@@ -109,7 +109,7 @@ export default function UsersPage() {
     <div>
       <PageHeader
         title="用户管理"
-        description="管理登录账号、角色与项目授权。当前为本地演示数据，变更不会写入真实账户系统。"
+        description="管理登录账号、角色与案件授权。当前为本地演示数据，变更不会写入真实账户系统。"
         extra={<Button type="primary" onClick={openCreate}>新建用户</Button>}
       />
       <Space wrap style={{ marginBottom: 16 }}>
@@ -137,7 +137,7 @@ export default function UsersPage() {
             render: (_, r) => <Tag color={r.role === 'admin' ? 'blue' : 'default'}>{roleLabel(r.role)}</Tag>,
           },
           {
-            title: '项目授权',
+            title: '案件授权',
             render: (_, r) =>
               r.role === 'admin' ? '全部' : r.projectIds.map((id) => projects.find((p) => p.id === id)?.name ?? id).join('、') || '—',
           },
@@ -201,7 +201,7 @@ export default function UsersPage() {
           <Form.Item noStyle shouldUpdate={(p, c) => p.role !== c.role}>
             {() =>
               form.getFieldValue('role') === 'user' ? (
-                <Form.Item name="projectIds" label="可访问项目">
+                <Form.Item name="projectIds" label="可访问案件">
                   <Select mode="multiple" options={projects.map((p) => ({ value: p.id, label: p.name }))} />
                 </Form.Item>
               ) : null

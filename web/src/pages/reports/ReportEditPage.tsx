@@ -21,13 +21,17 @@ import {
   PanelLeft,
 } from 'lucide-react'
 import { ReportA4Preview } from '@/components/reports/ReportA4Preview'
+import { mergeCaseFieldsIntoReport } from '@/domain/caseReportSync'
 import { canExport } from '@/domain/projectReports'
 import { REPORT_KIND_META } from '@/domain/reportTemplates'
 import { EXPORT_DPI } from '@/domain/recordTypeBLayout'
+import { TYPE_C_EXPORT_DPI, TYPE_C_PAGE } from '@/domain/sceneTypeCLayout'
 import { services } from '@/services'
 import { useReportDraftStore } from '@/store/useReportDraftStore'
 import { useWorkbenchContextStore } from '@/store/useWorkbenchContextStore'
 import { downloadBlob, exportTypeBNodeToPng } from '@/utils/exportTypeBPng'
+import { buildExportFileName, exportReportSheetRaster } from '@/utils/exportReportSheetRaster'
+import { runSceneExportChecks } from '@/utils/sceneExportChecks'
 import { incompleteFieldKeys, REPORT_FIELD_LABELS } from '@/utils/reportFields'
 import { putBlob, blobKeyForDrawingUpload, getBlob } from '@/services/persistence/blobStore'
 import type { ModelAsset, Project, Report, ScreenshotAsset } from '@/services/types'
@@ -266,7 +270,7 @@ export default function ReportEditPage() {
             value="edit"
             options={[
               { label: '报告编辑', value: 'edit' },
-              { label: '现场绘图', value: 'drawing' },
+              { label: report.kind === 'scene' ? '实景绘图' : '现场绘图', value: 'drawing' },
             ]}
             onChange={(v) => {
               if (v === 'drawing') openDrawing()
@@ -274,6 +278,22 @@ export default function ReportEditPage() {
           />
         </div>
         <Space wrap>
+          <Tooltip title="仅填充空的事故地点等可映射字段；不覆盖已填写内容，不写入勘查员/到达时间">
+            <Button
+              disabled={!project}
+              onClick={() => {
+                if (!project) return
+                const current = (form.getFieldsValue(true) ?? {}) as Record<string, string>
+                const next = mergeCaseFieldsIntoReport(current, project)
+                form.setFieldsValue(next)
+                setFieldsDraft(next)
+                setDirty(true)
+                message.success('已按案件信息更新可映射空字段')
+              }}
+            >
+              从案件信息更新
+            </Button>
+          </Tooltip>
           <Button onClick={() => setDrawerOpen(true)}>待完善 {missing.length ? `(${missing.length})` : ''}</Button>
           <Button onClick={() => void save()} loading={saving === 'saving'}>
             保存
@@ -304,6 +324,88 @@ export default function ReportEditPage() {
                         void exportTypeBNodeToPng(node, { dpi: EXPORT_DPI })
                           .then((blob) => downloadBlob(blob, `${report.code || report.id}-type-b-${EXPORT_DPI}dpi.png`))
                           .then(() => message.success('已导出 PNG'))
+                          .catch((err) => message.error(String(err)))
+                      },
+                    }
+                  : null,
+                report.kind === 'scene'
+                  ? {
+                      key: 'scene-png',
+                      label: `导出 PNG（${TYPE_C_EXPORT_DPI} DPI）`,
+                      disabled: !canExport(liveReport),
+                      onClick: () => {
+                        const checks = runSceneExportChecks(liveReport)
+                        if (checks.errors.length) {
+                          message.error(checks.errors.map((e) => e.message).join('；'))
+                          return
+                        }
+                        if (checks.warnings.length) {
+                          message.warning(checks.warnings.map((w) => w.message).join('；'))
+                        }
+                        const node = previewHostRef.current?.querySelector('.report-type-c-page') as HTMLElement | null
+                        if (!node) {
+                          message.error('未找到 C/D 型纸面节点')
+                          return
+                        }
+                        void exportReportSheetRaster(node, {
+                          format: 'png',
+                          dpi: TYPE_C_EXPORT_DPI,
+                          page: TYPE_C_PAGE,
+                        })
+                          .then((blob) =>
+                            downloadBlob(
+                              blob,
+                              buildExportFileName({
+                                projectCode: project?.code || report.code,
+                                reportKind: 'scene',
+                                sceneDiagramKind: liveReport.fields.sceneDiagramKind || 'real_scene',
+                                format: 'png',
+                                draft: report.status !== 'generated',
+                              }),
+                            ),
+                          )
+                          .then(() => message.success('已导出 PNG'))
+                          .catch((err) => message.error(String(err)))
+                      },
+                    }
+                  : null,
+                report.kind === 'scene'
+                  ? {
+                      key: 'scene-jpeg',
+                      label: `导出 JPEG（${TYPE_C_EXPORT_DPI} DPI）`,
+                      disabled: !canExport(liveReport),
+                      onClick: () => {
+                        const checks = runSceneExportChecks(liveReport)
+                        if (checks.errors.length) {
+                          message.error(checks.errors.map((e) => e.message).join('；'))
+                          return
+                        }
+                        if (checks.warnings.length) {
+                          message.warning(checks.warnings.map((w) => w.message).join('；'))
+                        }
+                        const node = previewHostRef.current?.querySelector('.report-type-c-page') as HTMLElement | null
+                        if (!node) {
+                          message.error('未找到 C/D 型纸面节点')
+                          return
+                        }
+                        void exportReportSheetRaster(node, {
+                          format: 'jpeg',
+                          dpi: TYPE_C_EXPORT_DPI,
+                          page: TYPE_C_PAGE,
+                        })
+                          .then((blob) =>
+                            downloadBlob(
+                              blob,
+                              buildExportFileName({
+                                projectCode: project?.code || report.code,
+                                reportKind: 'scene',
+                                sceneDiagramKind: liveReport.fields.sceneDiagramKind || 'real_scene',
+                                format: 'jpeg',
+                                draft: report.status !== 'generated',
+                              }),
+                            ),
+                          )
+                          .then(() => message.success('已导出 JPEG'))
                           .catch((err) => message.error(String(err)))
                       },
                     }
@@ -390,7 +492,7 @@ export default function ReportEditPage() {
                   )
                 }
               >
-                打开模型工作台
+                查看三维现场
               </Button>
             ) : null}
           </div>

@@ -13,6 +13,7 @@ import type {
 } from '@/services/types'
 import type { ImageAsset } from '@/services/types'
 import type { DrawingDocument } from '@/domain/drawing/types'
+import type { SceneDrawingDocument } from '@/domain/sceneDrawing/types'
 
 const STORAGE_KEY = 'spirula-mock-db-v2'
 
@@ -29,6 +30,7 @@ export interface MockDatabase extends SeedBundle {
   vehicleBatches?: VehicleRecognitionBatch[]
   vehicleRecords?: VehicleRecord[]
   drawingDocuments?: DrawingDocument[]
+  sceneDrawingDocuments?: SceneDrawingDocument[]
 }
 
 let memoryDb: MockDatabase | null = null

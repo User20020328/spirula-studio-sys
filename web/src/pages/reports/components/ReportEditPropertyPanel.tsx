@@ -116,12 +116,54 @@ export function ReportEditPropertyPanel({
           </div>
         </div>
         <Space direction="vertical" style={{ width: '100%', marginBottom: 12 }}>
+          {report.kind === 'scene' ? (
+            <>
+              <Form.Item name="sceneDiagramKind" label="实景图类别（须显式选择）">
+                <Select
+                  options={[
+                    { value: 'real_scene', label: '现场实景记录图（C 型）' },
+                    { value: 'overhead', label: '现场实景俯瞰记录图（D 型）' },
+                  ]}
+                />
+              </Form.Item>
+              <Form.Item noStyle shouldUpdate={(p, c) => p.sceneDiagramKind !== c.sceneDiagramKind}>
+                {() =>
+                  form.getFieldValue('sceneDiagramKind') === 'overhead' ? (
+                    <Form.Item name="captureHeight" label="拍摄高度(mm)">
+                      <Input placeholder="未填写则不推断、不伪造" />
+                    </Form.Item>
+                  ) : null
+                }
+              </Form.Item>
+              <Form.Item name="borderMm" label="图框线宽(mm，1.0～1.5)">
+                <Select
+                  options={[
+                    { value: '1.0', label: '1.0' },
+                    { value: '1.2', label: '1.2' },
+                    { value: '1.5', label: '1.5' },
+                  ]}
+                />
+              </Form.Item>
+              <Form.Item name="drawTime" label="绘图时间">
+                <Input placeholder="可与记录日期分开填写" />
+              </Form.Item>
+              <Form.Item name="sceneDrawingDocumentId" hidden>
+                <Input />
+              </Form.Item>
+            </>
+          ) : null}
           <Button type="primary" block onClick={onOpenDrawing}>
-            {report.drawingDocumentId ? '编辑现有绘图' : '新建现场绘图'}
+            {report.kind === 'scene'
+              ? report.fields.sceneDrawingDocumentId
+                ? '编辑实景绘图'
+                : '新建实景绘图'
+              : report.drawingDocumentId
+                ? '编辑现有绘图'
+                : '新建现场绘图'}
           </Button>
           <Select
             allowClear
-            placeholder="选择项目截图作为主图"
+            placeholder="选择本案截图作为主图"
             style={{ width: '100%' }}
             value={report.sourceScreenshotId}
             options={shots
@@ -200,7 +242,7 @@ export function ReportEditPropertyPanel({
 
       <div style={show('source')}>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-          <div>项目：{projectName ?? report.projectId}</div>
+          <div>案件：{projectName ?? report.projectId}</div>
           <div>类型：{report.kind}</div>
           <div>状态：{report.status}</div>
           <div>主图：{report.mainImageAssetId ?? '未设置'}</div>

@@ -20,12 +20,20 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { DrawingCanvas } from '@/pages/reports/drawing/DrawingCanvas'
-import { SCENE_SYMBOLS, SYMBOL_UI_GROUPS, symbolsForGroup } from '@/domain/drawing/symbolCatalog'
+import {
+  GBT_SYMBOL_DISCLAIMER,
+  GBT_SYMBOLS,
+  GBT_UI_CATEGORIES,
+  resolveGbtSymbolHref,
+  searchGbtSymbols,
+} from '@/domain/drawing/gbtSymbolCatalog'
+import { LINE_STYLE_DEFS, type LineStyleCode } from '@/domain/drawing/lineStyles'
 import { services } from '@/services'
 import { useDrawingSessionStore } from '@/store/useDrawingSessionStore'
 import { useReportDraftStore } from '@/store/useReportDraftStore'
 import { composeDrawingToPng } from '@/utils/composeDrawingPng'
 import { blobKeyForDrawingUpload, putBlob } from '@/services/persistence/blobStore'
+import { cloneObject } from '@/domain/drawing/geometry'
 import type { DrawingTool } from '@/domain/drawing/types'
 import type { Report } from '@/services/types'
 
@@ -48,7 +56,8 @@ export default function DrawingPage() {
   const { message } = App.useApp()
   const [report, setReport] = useState<Report | null>(null)
   const [symbolOpen, setSymbolOpen] = useState(true)
-  const [symbolGroup, setSymbolGroup] = useState('vehicle')
+  const [symbolGroup, setSymbolGroup] = useState('机动车')
+  const [symbolQuery, setSymbolQuery] = useState('')
   const [knownLen, setKnownLen] = useState(10)
 
   const {
@@ -60,10 +69,12 @@ export default function DrawingPage() {
     zoom,
     showGrid,
     snap,
+    defaultLineStyleCode,
     load,
     setTool,
     setView,
     setPendingSymbol,
+    setDefaultLineStyleCode,
     commit,
     undo,
     redo,
@@ -71,6 +82,11 @@ export default function DrawingPage() {
     markClean,
     reset,
   } = useDrawingSessionStore()
+
+  const filteredSymbols = useMemo(
+    () => searchGbtSymbols(symbolQuery, symbolGroup),
+    [symbolQuery, symbolGroup],
+  )
 
   useEffect(() => {
     void (async () => {
@@ -249,40 +265,61 @@ export default function DrawingPage() {
               minHeight: 0,
             }}
           >
-            <div style={{ padding: 8 }}>
+            <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <Select
                 size="small"
                 style={{ width: '100%' }}
                 value={symbolGroup}
-                options={SYMBOL_UI_GROUPS.map((g) => ({ value: g.key, label: g.label }))}
+                options={[
+                  { value: 'all', label: '全部' },
+                  ...GBT_UI_CATEGORIES.map((g) => ({ value: g.key, label: g.label })),
+                ]}
                 onChange={setSymbolGroup}
+              />
+              <Input
+                size="small"
+                allowClear
+                placeholder="搜索名称 / ID / 表号"
+                value={symbolQuery}
+                onChange={(e) => setSymbolQuery(e.target.value)}
               />
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {symbolsForGroup(symbolGroup).map((s) => (
-                <button
+              {filteredSymbols.map((s) => (
+                <Tooltip
                   key={s.id}
-                  type="button"
-                  onClick={() => {
-                    setPendingSymbol(s.id)
-                    setTool('symbol')
-                  }}
-                  style={{
-                    background: 'var(--bg-panel)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 6,
-                    padding: 6,
-                    cursor: 'pointer',
-                    color: 'var(--text-secondary)',
-                    fontSize: 11,
-                  }}
+                  title={`${s.nameZh} · ${s.id}${s.table != null ? ` · 表${s.table}-${s.row}` : ''}${s.isExtraExample ? ' · 补充示例' : ''} · ${s.status}`}
                 >
-                  <img src={s.href} alt={s.nameZh} style={{ width: '100%', height: 48, objectFit: 'contain' }} />
-                  <div>{s.nameZh}</div>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingSymbol(s.id)
+                      setTool('symbol')
+                    }}
+                    style={{
+                      background: '#f4f6fa',
+                      border: '1px solid var(--border-subtle)',
+                      borderRadius: 6,
+                      padding: 6,
+                      cursor: 'pointer',
+                      color: 'var(--text-secondary)',
+                      fontSize: 11,
+                    }}
+                  >
+                    <img
+                      src={resolveGbtSymbolHref(s.id) ?? s.svgHref}
+                      alt={s.nameZh}
+                      style={{ width: '100%', height: 48, objectFit: 'contain' }}
+                    />
+                    <div style={{ lineHeight: 1.2 }}>{s.nameZh}</div>
+                  </button>
+                </Tooltip>
               ))}
             </div>
-            <div style={{ padding: 8, fontSize: 11, color: 'var(--text-muted)' }}>共 {SCENE_SYMBOLS.length} 个常用图符</div>
+            <div style={{ padding: 8, fontSize: 11, color: 'var(--text-muted)' }}>
+              GB/T 11797 · {filteredSymbols.length}/{GBT_SYMBOLS.length}
+              <div style={{ marginTop: 4, lineHeight: 1.35 }}>{GBT_SYMBOL_DISCLAIMER}</div>
+            </div>
           </aside>
         ) : null}
 
@@ -303,6 +340,20 @@ export default function DrawingPage() {
           {!selected ? (
             <Space direction="vertical" style={{ width: '100%' }} size={8}>
               <div>画布 {doc.width}×{doc.height}</div>
+              <div>
+                默认图线
+                <Select
+                  size="small"
+                  style={{ width: '100%' }}
+                  value={defaultLineStyleCode}
+                  options={LINE_STYLE_DEFS.map((d) => ({
+                    value: d.code,
+                    label: `${d.code} ${d.nameZh} — ${d.usage}`,
+                  }))}
+                  onChange={(v) => setDefaultLineStyleCode(v as LineStyleCode)}
+                />
+                <LineStylePreview code={defaultLineStyleCode} />
+              </div>
               <div>
                 网格 <Switch checked={showGrid} onChange={(v) => setView({ showGrid: v })} />
               </div>
@@ -365,33 +416,83 @@ export default function DrawingPage() {
             <Space direction="vertical" style={{ width: '100%' }} size={8}>
               <div>
                 {selected.type} · {selected.id}
+                {selected.type === 'symbol' && selected.legacySymbol ? (
+                  <Tag color="warning" style={{ marginLeft: 6 }}>
+                    旧符号，请替换
+                  </Tag>
+                ) : null}
               </div>
+              {selected.type === 'line' ||
+              selected.type === 'polyline' ||
+              selected.type === 'arrow' ||
+              selected.type === 'dimension' ? (
+                <div>
+                  图线代号
+                  <Select
+                    size="small"
+                    style={{ width: '100%' }}
+                    value={selected.style.lineStyleCode ?? 'custom'}
+                    options={[
+                      ...LINE_STYLE_DEFS.map((d) => ({
+                        value: d.code,
+                        label: `${d.code} ${d.nameZh}`,
+                      })),
+                      { value: 'custom', label: '自定义（保留旧 dash/线宽）' },
+                    ]}
+                    onChange={(v) =>
+                      commit({
+                        type: 'updateObject',
+                        id: selected.id,
+                        patch: {
+                          style: {
+                            ...selected.style,
+                            lineStyleCode: v === 'custom' ? undefined : (v as LineStyleCode),
+                          },
+                        },
+                      })
+                    }
+                  />
+                  {selected.style.lineStyleCode ? (
+                    <LineStylePreview code={selected.style.lineStyleCode} />
+                  ) : (
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                      用途：可见轮廓→A，尺寸→B，不可见→F，基线→G，断裂→C/D
+                    </div>
+                  )}
+                </div>
+              ) : null}
               <div>
                 描边
                 <Input
                   size="small"
                   value={selected.style.stroke}
                   onChange={(e) =>
-                    commit({ type: 'updateObject', id: selected.id, patch: { style: { ...selected.style, stroke: e.target.value } } })
-                  }
-                />
-              </div>
-              <div>
-                线宽
-                <InputNumber
-                  size="small"
-                  min={1}
-                  max={20}
-                  value={selected.style.strokeWidth}
-                  onChange={(v) =>
                     commit({
                       type: 'updateObject',
                       id: selected.id,
-                      patch: { style: { ...selected.style, strokeWidth: Number(v) || 1 } },
+                      patch: { style: { ...selected.style, stroke: e.target.value } },
                     })
                   }
                 />
               </div>
+              {!selected.style.lineStyleCode ? (
+                <div>
+                  线宽
+                  <InputNumber
+                    size="small"
+                    min={1}
+                    max={20}
+                    value={selected.style.strokeWidth}
+                    onChange={(v) =>
+                      commit({
+                        type: 'updateObject',
+                        id: selected.id,
+                        patch: { style: { ...selected.style, strokeWidth: Number(v) || 1 } },
+                      })
+                    }
+                  />
+                </div>
+              ) : null}
               <div>
                 透明度
                 <Slider
@@ -400,7 +501,11 @@ export default function DrawingPage() {
                   step={0.05}
                   value={selected.style.opacity}
                   onChange={(v) =>
-                    commit({ type: 'updateObject', id: selected.id, patch: { style: { ...selected.style, opacity: v } } })
+                    commit({
+                      type: 'updateObject',
+                      id: selected.id,
+                      patch: { style: { ...selected.style, opacity: v } },
+                    })
                   }
                 />
               </div>
@@ -418,10 +523,38 @@ export default function DrawingPage() {
                   }
                 />
               </div>
+              {selected.type === 'symbol' ? (
+                <>
+                  <div>
+                    符号 ID
+                    <Input size="small" value={selected.symbolId} disabled />
+                  </div>
+                  <div>
+                    等比缩放
+                    <Slider
+                      min={0.25}
+                      max={3}
+                      step={0.05}
+                      value={selected.transform.scaleX}
+                      onChange={(v) =>
+                        commit({
+                          type: 'updateObject',
+                          id: selected.id,
+                          patch: {
+                            transform: { ...selected.transform, scaleX: v, scaleY: v },
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                </>
+              ) : null}
               {selected.type === 'text' ? (
                 <Input
                   value={selected.text}
-                  onChange={(e) => commit({ type: 'updateObject', id: selected.id, patch: { text: e.target.value } })}
+                  onChange={(e) =>
+                    commit({ type: 'updateObject', id: selected.id, patch: { text: e.target.value } })
+                  }
                 />
               ) : null}
               <div>
@@ -431,9 +564,29 @@ export default function DrawingPage() {
                   style={{ width: '100%' }}
                   value={selected.layerId}
                   options={doc.layers.map((l) => ({ value: l.id, label: l.name }))}
-                  onChange={(layerId) => commit({ type: 'updateObject', id: selected.id, patch: { layerId } })}
+                  onChange={(layerId) =>
+                    commit({ type: 'updateObject', id: selected.id, patch: { layerId } })
+                  }
                 />
               </div>
+              <Space>
+                <Button
+                  size="small"
+                  onClick={() => {
+                    const copy = cloneObject(selected)
+                    commit({ type: 'addObject', object: copy })
+                  }}
+                >
+                  复制
+                </Button>
+                <Button
+                  size="small"
+                  danger
+                  onClick={() => commit({ type: 'removeObjects', ids: [selected.id] })}
+                >
+                  删除
+                </Button>
+              </Space>
             </Space>
           )}
 
@@ -516,6 +669,28 @@ export default function DrawingPage() {
           .drawing-edit-chrome { display: none !important; }
         }
       `}</style>
+    </div>
+  )
+}
+
+function LineStylePreview({ code }: { code: LineStyleCode }) {
+  const def = LINE_STYLE_DEFS.find((d) => d.code === code)
+  if (!def) return null
+  const path =
+    code === 'C'
+      ? 'M4 14 Q18 4 32 14 T60 14'
+      : code === 'D'
+        ? 'M4 14 L14 6 L24 14 L34 22 L44 14 L54 6 L60 14'
+        : 'M4 14 H60'
+  const dash =
+    code === 'F' ? '8 4' : code === 'G' ? '12 3 2 3' : undefined
+  const sw = code === 'A' ? 3 : 1.2
+  return (
+    <div style={{ marginTop: 6 }}>
+      <svg width="100%" height={28} viewBox="0 0 64 28" style={{ background: '#f4f6fa', borderRadius: 4 }}>
+        <path d={path} fill="none" stroke="#111" strokeWidth={sw} strokeDasharray={dash} />
+      </svg>
+      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{def.usage}</div>
     </div>
   )
 }

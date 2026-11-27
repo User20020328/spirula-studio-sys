@@ -38,12 +38,12 @@ export default function ReportNewPage() {
   return (
     <div>
       <PageHeader
-        title="新建报告"
-        description="可选现场记录图或现场实景记录图；每个事故至少一种，同项目同类型仅一份。"
+        title="编制现场报告"
+        description="可选现场记录图或现场实景记录图；每个事故至少一种，同案件同类型仅一份。"
       />
       <Card className="panel-card" style={{ maxWidth: 520 }}>
         <Form form={form} layout="vertical">
-          <Form.Item name="projectId" label="项目" rules={[{ required: true }]}>
+          <Form.Item name="projectId" label="案件" rules={[{ required: true }]}>
             <Select options={projects.map((p) => ({ value: p.id, label: p.name }))} />
           </Form.Item>
           <Form.Item name="kind" label="报告类型" rules={[{ required: true, message: '请选择报告类型' }]}>

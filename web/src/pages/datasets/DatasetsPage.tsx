@@ -49,8 +49,9 @@ export default function DatasetsPage() {
   return (
     <div>
       <PageHeader
-        title="数据集管理"
-        extra={<Button type="primary" onClick={() => navigate('/datasets/new')}>生成数据集</Button>}
+        title="现场资料"
+        description="管理原始采集资料与重建数据集（二者分开）。"
+        extra={<Button type="primary" onClick={() => navigate('/datasets/new')}>整理现场资料</Button>}
       />
       <Space style={{ marginBottom: 16 }}>
         <Input.Search placeholder="搜索数据集名称" onSearch={setSearch} allowClear style={{ width: 260 }} />
@@ -61,7 +62,7 @@ export default function DatasetsPage() {
         dataSource={filtered}
         columns={[
           { title: '名称', render: (_, r) => r.dataset.name },
-          { title: '项目', render: (_, r) => r.projectName },
+          { title: '案件', render: (_, r) => r.projectName },
           { title: '状态', render: (_, r) => <Tag>{statusLabel[r.dataset.status]}</Tag> },
           { title: '保留图像', render: (_, r) => r.dataset.result?.keptImages ?? r.dataset.imageCount },
           { title: '注册位姿', render: (_, r) => r.dataset.result?.registeredImages ?? r.dataset.registeredCameras },

@@ -24,6 +24,14 @@ export interface Project {
   status: ProjectStatus
   coverUrl?: string
   primaryModelId?: string
+  /** 事故发生时间（ISO）；旧数据可能缺失 */
+  accidentOccurredAt?: string
+  /** 承办人员展示名 */
+  assigneeName?: string
+  /** 办案单位（勿与报告图面单位 plan_unit 混淆） */
+  handlingUnit?: string
+  /** 备注 */
+  notes?: string
   createdAt: string
   updatedAt: string
 }

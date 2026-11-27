@@ -13,6 +13,7 @@ import { suggestModelName } from '@/domain/defaultNames'
 import { mockDatasetService, simulateDatasetJob } from '@/services/mock/mockDatasetService'
 import { mockVehicleService } from '@/services/mock/mockVehicleService'
 import { mockDrawingService } from '@/services/mock/mockDrawingService'
+import { mockSceneDrawingService } from '@/services/mock/mockSceneDrawingService'
 import type {
   ModelAsset,
   ModelVersion,
@@ -105,7 +106,7 @@ export const mockProjectService = {
     assertProjectAccess(id)
     const db = getMockDb()
     const idx = db.projects.findIndex((p) => p.id === id)
-    if (idx < 0) throw new Error('项目不存在')
+    if (idx < 0) throw new Error('案件不存在')
     db.projects[idx] = { ...db.projects[idx], ...patch, updatedAt: new Date().toISOString() }
     touch()
     return db.projects[idx]
@@ -444,4 +445,5 @@ export const mockServices = {
   resources: mockResourceService,
   vehicles: mockVehicleService,
   drawings: mockDrawingService,
+  sceneDrawings: mockSceneDrawingService,
 }

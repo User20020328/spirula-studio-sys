@@ -18,12 +18,12 @@ export interface NavItemConfig {
 }
 
 export const NAV_ITEMS: NavItemConfig[] = [
-  { key: '/overview', label: '工作概览', permission: 'app' },
-  { key: '/projects', label: '项目管理', permission: 'projects' },
-  { key: '/datasets', label: '数据集管理', permission: 'datasets' },
-  { key: '/training', label: '训练任务', permission: 'training' },
-  { key: '/models', label: '模型资源', permission: 'models' },
-  { key: '/reports', label: '报告中心', permission: 'reports' },
+  { key: '/overview', label: '警情工作台', permission: 'app' },
+  { key: '/projects', label: '案件管理', permission: 'projects' },
+  { key: '/datasets', label: '现场资料', permission: 'datasets' },
+  { key: '/training', label: '现场重建', permission: 'training' },
+  { key: '/models', label: '三维现场', permission: 'models' },
+  { key: '/reports', label: '现场图与报告', permission: 'reports' },
   { key: '/admin/users', label: '用户管理', permission: 'admin.users' },
   { key: '/settings', label: '系统设置', permission: 'settings.basic' },
 ]

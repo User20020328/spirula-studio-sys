@@ -71,7 +71,8 @@ export const mockReportService = {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
-      if (project?.location) row.fields.place = project.location
+      // 仅安全预填地点；不串事故时间/承办人到勘查员或绘图日期
+      if (project?.location?.trim()) row.fields.place = project.location.trim()
       db.reports.push(row)
       touch()
       return row

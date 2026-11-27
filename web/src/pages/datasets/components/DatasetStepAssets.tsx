@@ -45,7 +45,7 @@ export function DatasetStepAssets(props: Props) {
       <Space wrap style={{ marginBottom: 16 }}>
         <Select
           style={{ width: 320 }}
-          placeholder="选择项目"
+          placeholder="选择案件"
           value={props.projectId || undefined}
           onChange={(id) => {
             props.setProjectId(id)
@@ -53,7 +53,7 @@ export function DatasetStepAssets(props: Props) {
           }}
           options={props.projects.map((p) => ({ value: p.id, label: p.name }))}
         />
-        <Button onClick={props.onCreateProject}>新建项目</Button>
+        <Button onClick={props.onCreateProject}>新建案件</Button>
       </Space>
       <Input
         style={{ maxWidth: 420, marginBottom: 16 }}
@@ -168,7 +168,7 @@ export function DatasetStepAssets(props: Props) {
           下一步：确认处理方案
         </Button>
       </Space>
-      {project ? <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>当前项目：{project.name}</p> : null}
+      {project ? <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>当前案件：{project.name}</p> : null}
     </Card>
   )
 }

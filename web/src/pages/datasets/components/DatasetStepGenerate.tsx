@@ -115,7 +115,7 @@ export function DatasetStepGenerate({
         <>
           <Card size="small" title="生成摘要">
             <p>数据集：{datasetName}</p>
-            <p>项目：{projectId}</p>
+            <p>案件：{projectId}</p>
             {summary ? (
               <>
                 <p>预计图像：约 {summary.estimatedKeepImages} 张</p>
@@ -204,7 +204,7 @@ export function DatasetStepGenerate({
                   查看三维结果
                 </Button>
                 <Button onClick={() => navigate(`/training/new?projectId=${projectId}&datasetId=${datasetId}`)}>
-                  创建训练任务
+                  开始现场重建
                 </Button>
               </>
             ) : null}

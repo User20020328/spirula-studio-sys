@@ -123,7 +123,7 @@ export default function DatasetNewPage() {
       location: (values.location as string) || '',
       description: (values.description as string) || '',
     })
-    message.success(`项目「${p.name}」已创建`)
+    message.success(`案件「${p.name}」已创建`)
     setCreateProjectOpen(false)
     projectForm.resetFields()
     reloadProjects()
@@ -136,7 +136,7 @@ export default function DatasetNewPage() {
     showUploadList: false,
     beforeUpload: (file: File) => {
       if (!projectId) {
-        message.warning('请先选择项目')
+        message.warning('请先选择案件')
         return Upload.LIST_IGNORE
       }
       const type = file.type.startsWith('video') ? 'video' : file.type.startsWith('image') ? 'image' : 'folder'
@@ -188,7 +188,7 @@ export default function DatasetNewPage() {
   return (
     <div>
       <PageHeader
-        title="生成数据集"
+        title="整理现场资料"
         description="三步向导：选素材 → 确认方案 → 生成并在完成后查看稀疏重建预览。"
       />
       <Steps current={step} items={WIZARD_STEPS.map((s) => ({ title: s }))} style={{ marginBottom: 24 }} />
@@ -246,23 +246,23 @@ export default function DatasetNewPage() {
       ) : null}
 
       <Modal
-        title="新建项目"
+        title="新建案件"
         open={createProjectOpen}
         onCancel={() => setCreateProjectOpen(false)}
         onOk={() => void createProject()}
         destroyOnClose
       >
         <Form form={projectForm} layout="vertical">
-          <Form.Item name="name" label="项目名称" rules={[{ required: true, message: '请输入项目名称' }]}>
+          <Form.Item name="name" label="案件名称" rules={[{ required: true, message: '请输入案件名称' }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="code" label="项目编号">
+          <Form.Item name="code" label="案件编号" extra="本系统标识，非外部正式案号">
             <Input placeholder="可选" />
           </Form.Item>
-          <Form.Item name="location" label="地点">
+          <Form.Item name="location" label="事故地点">
             <Input />
           </Form.Item>
-          <Form.Item name="description" label="项目描述">
+          <Form.Item name="description" label="简要情况">
             <Input.TextArea rows={2} />
           </Form.Item>
         </Form>

@@ -34,7 +34,7 @@ export default function TrainingPage() {
   const removeTask = (task: TrainingTask) => {
     Modal.confirm({
       title: '删除训练任务？',
-      content: `将删除任务「${task.name}」及训练指标记录；已生成的模型资源仍保留，可从模型资源中管理。`,
+      content: `将删除任务「${task.name}」及重建指标记录；已生成的三维成果仍保留，可从三维现场中管理。`,
       okType: 'danger',
       okText: '删除',
       onOk: async () => {
@@ -47,15 +47,15 @@ export default function TrainingPage() {
 
   return (
     <div>
-      <PageHeader title="训练任务" extra={<Button type="primary" onClick={() => navigate('/training/new')}>新建训练</Button>} />
+      <PageHeader title="现场重建" extra={<Button type="primary" onClick={() => navigate('/training/new')}>开始现场重建</Button>} />
       <Input.Search placeholder="搜索任务名称" onSearch={setSearch} style={{ width: 260, marginBottom: 16 }} allowClear />
       <Table
         rowKey="id"
         dataSource={filtered}
         columns={[
           { title: '任务', dataIndex: 'name' },
-          { title: '项目', dataIndex: 'projectId' },
-          { title: '数据集', dataIndex: 'datasetId' },
+          { title: '案件', dataIndex: 'projectId' },
+          { title: '重建数据集', dataIndex: 'datasetId' },
           {
             title: '方案 / 算法',
             render: (_, r) => `${r.speedPreset ?? '—'} · ${r.algorithm ?? '3dgs'}`,

@@ -1,6 +1,26 @@
 import { dimensionLabel } from '@/domain/drawing/calibration'
+import {
+  GBT_SYMBOLS,
+  resolveGbtSymbolHref,
+} from '@/domain/drawing/gbtSymbolCatalog'
+import { DEFAULT_PAPER_LINE_WIDTH_B_MM } from '@/domain/drawing/lineStyles'
+import { pointsToSvgPath, resolveStrokeGeometry } from '@/domain/drawing/lineStyleGeometry'
 import type { DrawingDocument, DrawingObject } from '@/domain/drawing/types'
 import { getBlob } from '@/services/persistence/blobStore'
+
+function assetBase() {
+  return (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/'
+}
+
+export class DrawingExportError extends Error {
+  constructor(
+    message: string,
+    public readonly failedSymbolIds: string[] = [],
+  ) {
+    super(message)
+    this.name = 'DrawingExportError'
+  }
+}
 
 /** 将绘图文档栅格化为 PNG（不含选框/控制点/工具栏） */
 export async function composeDrawingToPng(doc: DrawingDocument, dpiScale = 1): Promise<Blob> {
@@ -30,16 +50,61 @@ export async function composeDrawingToPng(doc: DrawingDocument, dpiScale = 1): P
     }
   }
 
+  const symbolIds = [
+    ...new Set(doc.objects.filter((o): o is Extract<DrawingObject, { type: 'symbol' }> => o.type === 'symbol').map((o) => o.symbolId)),
+  ]
+  const symbolImages = await preloadSymbols(symbolIds)
+
+  const paperB = doc.paperLineWidthBMm ?? DEFAULT_PAPER_LINE_WIDTH_B_MM
   const layers = [...doc.layers].sort((a, b) => a.order - b.order)
   for (const layer of layers) {
     if (!layer.visible) continue
     for (const obj of doc.objects.filter((o) => o.layerId === layer.id)) {
-      drawObject(ctx, obj, doc)
+      drawObject(ctx, obj, doc, paperB, symbolImages)
     }
   }
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG 失败'))), 'image/png')
+  })
+}
+
+async function preloadSymbols(ids: string[]): Promise<Map<string, HTMLImageElement>> {
+  const map = new Map<string, HTMLImageElement>()
+  const failed: string[] = []
+  const base = assetBase()
+
+  await Promise.all(
+    ids.map(async (id) => {
+      const href = resolveGbtSymbolHref(id, base)
+      if (!href) {
+        failed.push(id)
+        return
+      }
+      try {
+        const img = await loadImage(href)
+        map.set(id, img)
+      } catch {
+        failed.push(id)
+      }
+    }),
+  )
+
+  if (failed.length) {
+    throw new DrawingExportError(
+      `符号资源加载失败，无法导出：${failed.join(', ')}。请检查 public/gbt11797 是否完整（共 ${GBT_SYMBOLS.length} 项）。`,
+      failed,
+    )
+  }
+  return map
+}
+
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error(`load failed: ${src}`))
+    img.src = src
   })
 }
 
@@ -60,16 +125,47 @@ function drawGrid(ctx: CanvasRenderingContext2D, w: number, h: number, step: num
   }
 }
 
-function drawObject(ctx: CanvasRenderingContext2D, obj: DrawingObject, doc: DrawingDocument) {
-  const { stroke, strokeWidth, fill, opacity, fontSize } = obj.style
+function applyStroke(
+  ctx: CanvasRenderingContext2D,
+  obj: DrawingObject,
+  paperB: number,
+  points: { x: number; y: number }[],
+) {
+  const geom = resolveStrokeGeometry({
+    code: obj.style.lineStyleCode,
+    points,
+    paperLineWidthBMm: paperB,
+    customStrokeWidth: obj.style.strokeWidth,
+  })
+  ctx.lineWidth = geom.lineWidth
+  if (geom.dashArray.length) ctx.setLineDash(geom.dashArray)
+  else if (!obj.style.lineStyleCode && obj.style.strokeDasharray) {
+    ctx.setLineDash(obj.style.strokeDasharray.split(/[,\s]+/).map(Number).filter(Boolean))
+  } else {
+    ctx.setLineDash([])
+  }
+  ctx.beginPath()
+  const pts = geom.points
+  if (!pts.length) return
+  ctx.moveTo(pts[0].x, pts[0].y)
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y)
+  ctx.stroke()
+  // silence unused helper in tree-shaken builds
+  void pointsToSvgPath
+}
+
+function drawObject(
+  ctx: CanvasRenderingContext2D,
+  obj: DrawingObject,
+  doc: DrawingDocument,
+  paperB: number,
+  symbolImages: Map<string, HTMLImageElement>,
+) {
+  const { stroke, fill, opacity, fontSize } = obj.style
   ctx.save()
   ctx.globalAlpha = opacity
   ctx.strokeStyle = stroke
   ctx.fillStyle = fill === 'none' ? 'transparent' : fill
-  ctx.lineWidth = strokeWidth
-  if (obj.style.strokeDasharray) {
-    ctx.setLineDash(obj.style.strokeDasharray.split(/[,\s]+/).map(Number).filter(Boolean))
-  }
   const t = obj.transform
   ctx.translate(t.x, t.y)
   ctx.rotate((t.rotation * Math.PI) / 180)
@@ -77,28 +173,46 @@ function drawObject(ctx: CanvasRenderingContext2D, obj: DrawingObject, doc: Draw
 
   switch (obj.type) {
     case 'line':
+      applyStroke(ctx, obj, paperB, [
+        { x: 0, y: 0 },
+        { x: obj.x2, y: obj.y2 },
+      ])
+      break
     case 'arrow':
-      ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.lineTo(obj.x2, obj.y2)
-      ctx.stroke()
-      if (obj.type === 'arrow') drawArrowHead(ctx, 0, 0, obj.x2, obj.y2, stroke)
+      applyStroke(ctx, obj, paperB, [
+        { x: 0, y: 0 },
+        { x: obj.x2, y: obj.y2 },
+      ])
+      drawArrowHead(ctx, 0, 0, obj.x2, obj.y2, stroke)
       break
     case 'polyline':
       if (obj.points.length) {
+        const geom = resolveStrokeGeometry({
+          code: obj.style.lineStyleCode,
+          points: obj.points,
+          paperLineWidthBMm: paperB,
+          customStrokeWidth: obj.style.strokeWidth,
+        })
+        ctx.lineWidth = geom.lineWidth
+        ctx.setLineDash(geom.dashArray)
         ctx.beginPath()
-        ctx.moveTo(obj.points[0].x, obj.points[0].y)
-        for (let i = 1; i < obj.points.length; i++) ctx.lineTo(obj.points[i].x, obj.points[i].y)
+        ctx.moveTo(geom.points[0].x, geom.points[0].y)
+        for (let i = 1; i < geom.points.length; i++) ctx.lineTo(geom.points[i].x, geom.points[i].y)
         if (obj.closed) ctx.closePath()
         if (fill !== 'none') ctx.fill()
         ctx.stroke()
       }
       break
     case 'rect':
+      ctx.lineWidth = obj.style.strokeWidth
+      if (obj.style.strokeDasharray) {
+        ctx.setLineDash(obj.style.strokeDasharray.split(/[,\s]+/).map(Number).filter(Boolean))
+      }
       if (fill !== 'none') ctx.fillRect(0, 0, obj.width, obj.height)
       ctx.strokeRect(0, 0, obj.width, obj.height)
       break
     case 'ellipse':
+      ctx.lineWidth = obj.style.strokeWidth
       ctx.beginPath()
       ctx.ellipse(0, 0, Math.abs(obj.rx), Math.abs(obj.ry), 0, 0, Math.PI * 2)
       if (fill !== 'none') ctx.fill()
@@ -110,19 +224,33 @@ function drawObject(ctx: CanvasRenderingContext2D, obj: DrawingObject, doc: Draw
       ctx.fillText(obj.text || '', 0, 0)
       break
     case 'dimension': {
-      ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.lineTo(obj.x2, obj.y2)
-      ctx.stroke()
-      const label = dimensionLabel({ x: t.x, y: t.y }, { x: t.x + obj.x2, y: t.y + obj.y2 }, doc.calibration, obj.labelOverride)
+      applyStroke(
+        ctx,
+        { ...obj, style: { ...obj.style, lineStyleCode: obj.style.lineStyleCode ?? 'B' } },
+        paperB,
+        [
+          { x: 0, y: 0 },
+          { x: obj.x2, y: obj.y2 },
+        ],
+      )
+      const label = dimensionLabel(
+        { x: t.x, y: t.y },
+        { x: t.x + obj.x2, y: t.y + obj.y2 },
+        doc.calibration,
+        obj.labelOverride,
+      )
       ctx.fillStyle = stroke
       ctx.font = '12px sans-serif'
       ctx.fillText(label, obj.x2 / 2, obj.y2 / 2 - 6)
       break
     }
     case 'symbol': {
-      // 同步路径下符号已在上层预加载失败时退回矩形
-      ctx.strokeRect(0, 0, obj.width, obj.height)
+      const img = symbolImages.get(obj.symbolId)
+      if (!img) {
+        // preloadSymbols 已保证失败时抛错；此处为类型守卫
+        throw new DrawingExportError(`符号未预加载：${obj.symbolId}`, [obj.symbolId])
+      }
+      ctx.drawImage(img, 0, 0, obj.width, obj.height)
       break
     }
     default:

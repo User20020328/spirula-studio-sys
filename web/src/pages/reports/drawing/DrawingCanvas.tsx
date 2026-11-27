@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { applyCalibration } from '@/domain/drawing/calibration'
 import { hitTestObject, newDrawingId, screenToCanvas, cloneObject } from '@/domain/drawing/geometry'
-import { DEFAULT_STYLE, type DrawingObject, type Vec2 } from '@/domain/drawing/types'
+import { defaultSymbolDisplaySize, getGbtSymbol } from '@/domain/drawing/gbtSymbolCatalog'
+import { DEFAULT_PAPER_LINE_WIDTH_B_MM } from '@/domain/drawing/lineStyles'
+import { DEFAULT_STYLE, type DrawingObject, type DrawingStyle, type Vec2 } from '@/domain/drawing/types'
 import { useDrawingSessionStore } from '@/store/useDrawingSessionStore'
 import { DrawingObjectView } from '@/pages/reports/drawing/DrawingObjectViews'
 import { getBlob } from '@/services/persistence/blobStore'
@@ -17,11 +19,18 @@ export function DrawingCanvas() {
     showGrid,
     snap,
     pendingSymbolId,
+    defaultLineStyleCode,
     commit,
     setSelected,
     setView,
     setPendingSymbol,
   } = useDrawingSessionStore()
+
+  const styleWithLine = (extra?: Partial<DrawingStyle>): DrawingStyle => ({
+    ...DEFAULT_STYLE,
+    lineStyleCode: defaultLineStyleCode,
+    ...extra,
+  })
 
   const [draftStart, setDraftStart] = useState<Vec2 | null>(null)
   const [draftCurrent, setDraftCurrent] = useState<Vec2 | null>(null)
@@ -139,15 +148,17 @@ export function DrawingCanvas() {
     }
 
     if (effectiveTool === 'symbol' && pendingSymbolId) {
+      const meta = getGbtSymbol(pendingSymbolId)
+      const size = meta ? defaultSymbolDisplaySize(meta, 96) : { width: 80, height: 80 }
       const obj: DrawingObject = {
         id: newDrawingId('symbol'),
         type: 'symbol',
         layerId: 'layer-symbol',
         symbolId: pendingSymbolId,
-        width: 80,
-        height: 80,
+        width: size.width,
+        height: size.height,
         transform: { x: pt.x, y: pt.y, rotation: 0, scaleX: 1, scaleY: 1 },
-        style: { ...DEFAULT_STYLE },
+        style: styleWithLine({ fill: 'none', stroke: 'none' }),
       }
       commit({ type: 'addObject', object: obj })
       setSelected([obj.id])
@@ -165,7 +176,7 @@ export function DrawingCanvas() {
         layerId: 'layer-anno',
         text,
         transform: { x: pt.x, y: pt.y, rotation: 0, scaleX: 1, scaleY: 1 },
-        style: { ...DEFAULT_STYLE, fill: 'none' },
+        style: styleWithLine({ fill: 'none', lineStyleCode: undefined }),
       }
       commit({ type: 'addObject', object: obj })
       setSelected([obj.id])
@@ -254,18 +265,27 @@ export function DrawingCanvas() {
       const dx = draftCurrent.x - draftStart.x
       const dy = draftCurrent.y - draftStart.y
       if (Math.hypot(dx, dy) > 3) {
+        const lineCode = tool === 'dimension' ? 'B' : defaultLineStyleCode
         const base = {
           id: newDrawingId(tool),
           layerId: tool === 'dimension' ? 'layer-anno' : 'layer-road',
           transform: { x: draftStart.x, y: draftStart.y, rotation: 0, scaleX: 1, scaleY: 1 },
-          style: { ...DEFAULT_STYLE },
+          style: styleWithLine({ lineStyleCode: lineCode }),
         }
         let obj: DrawingObject | null = null
         if (tool === 'line') obj = { ...base, type: 'line', x2: dx, y2: dy }
         if (tool === 'arrow') obj = { ...base, type: 'arrow', x2: dx, y2: dy }
         if (tool === 'dimension') obj = { ...base, type: 'dimension', x2: dx, y2: dy }
-        if (tool === 'rect') obj = { ...base, type: 'rect', width: dx, height: dy }
-        if (tool === 'ellipse') obj = { ...base, type: 'ellipse', rx: Math.abs(dx) / 2, ry: Math.abs(dy) / 2, transform: { ...base.transform, x: draftStart.x + dx / 2, y: draftStart.y + dy / 2 } }
+        if (tool === 'rect') obj = { ...base, type: 'rect', width: dx, height: dy, style: styleWithLine({ lineStyleCode: undefined }) }
+        if (tool === 'ellipse')
+          obj = {
+            ...base,
+            type: 'ellipse',
+            rx: Math.abs(dx) / 2,
+            ry: Math.abs(dy) / 2,
+            transform: { ...base.transform, x: draftStart.x + dx / 2, y: draftStart.y + dy / 2 },
+            style: styleWithLine({ lineStyleCode: undefined }),
+          }
         if (obj) {
           commit({ type: 'addObject', object: obj })
           setSelected([obj.id])
@@ -290,7 +310,7 @@ export function DrawingCanvas() {
       layerId: 'layer-road',
       points: polyPoints.map((p) => ({ x: p.x - origin.x, y: p.y - origin.y })),
       transform: { x: origin.x, y: origin.y, rotation: 0, scaleX: 1, scaleY: 1 },
-      style: { ...DEFAULT_STYLE },
+      style: styleWithLine(),
     }
     commit({ type: 'addObject', object: obj })
     setSelected([obj.id])
@@ -355,6 +375,7 @@ export function DrawingCanvas() {
                       obj={o}
                       selected={selectedIds.includes(o.id)}
                       calibration={doc.calibration}
+                      paperLineWidthBMm={doc.paperLineWidthBMm ?? DEFAULT_PAPER_LINE_WIDTH_B_MM}
                       onPointerDown={(ev, id) => {
                         if (tool !== 'select' && !spacePan) return
                         ev.stopPropagation()

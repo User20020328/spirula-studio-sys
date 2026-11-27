@@ -21,7 +21,7 @@ const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'))
 const ReportNewPage = lazy(() => import('@/pages/reports/ReportNewPage'))
 const ReportEditPage = lazy(() => import('@/pages/reports/ReportEditPage'))
 const ReportPreviewPage = lazy(() => import('@/pages/reports/ReportPreviewPage'))
-const DrawingPage = lazy(() => import('@/pages/reports/drawing/DrawingPage'))
+const ReportDrawingGate = lazy(() => import('@/pages/reports/ReportDrawingGate'))
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
 const ForbiddenPage = lazy(() => import('@/pages/auth/ForbiddenPage'))
@@ -69,7 +69,7 @@ export function AppRoutes() {
         <Route element={<ReportEditorLayout />}>
           <Route path="/reports/:reportId" element={<Lazy><ReportPreviewPage /></Lazy>} />
           <Route path="/reports/:reportId/edit" element={<Lazy><ReportEditPage /></Lazy>} />
-          <Route path="/reports/:reportId/drawing" element={<Lazy><DrawingPage /></Lazy>} />
+          <Route path="/reports/:reportId/drawing" element={<Lazy><ReportDrawingGate /></Lazy>} />
         </Route>
       </Route>
 

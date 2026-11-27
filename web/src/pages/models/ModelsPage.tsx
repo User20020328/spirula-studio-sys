@@ -20,18 +20,19 @@ export default function ModelsPage() {
   return (
     <div>
       <PageHeader
-        title="模型资源"
+        title="三维现场"
+        description="浏览与打开本案三维现场成果（非事故鉴定结论）。"
         extra={
-          <Button onClick={() => message.info('模型导入待服务端上传接口接入')}>导入模型</Button>
+          <Button onClick={() => message.info('三维成果导入待服务端上传接口接入')}>导入三维成果</Button>
         }
       />
-      <Input.Search placeholder="搜索模型" onSearch={setSearch} style={{ width: 260, marginBottom: 16 }} allowClear />
+      <Input.Search placeholder="搜索三维成果" onSearch={setSearch} style={{ width: 260, marginBottom: 16 }} allowClear />
       <Table
         rowKey="id"
         dataSource={filtered}
         columns={[
           { title: '名称', dataIndex: 'name' },
-          { title: '项目', dataIndex: 'projectId' },
+          { title: '案件', dataIndex: 'projectId' },
           { title: '格式', dataIndex: 'format' },
           { title: '高斯数', render: (_, r) => r.gaussianCount?.toLocaleString() ?? '—' },
           { title: '大小', render: (_, r) => `${(r.sizeBytes / 1e9).toFixed(2)} GB` },

@@ -269,7 +269,7 @@ export default function TrainingNewPage() {
         datasetRevision: selectedDataset?.revision,
         configCustomized: snap.configCustomized,
       })
-      message.success('训练任务已创建')
+      message.success('现场重建任务已创建')
       navigate(`/training/${task.id}`)
     } catch (e) {
       message.error(e instanceof Error ? e.message : '创建失败')
@@ -283,11 +283,11 @@ export default function TrainingNewPage() {
   return (
     <div>
       <PageHeader
-        title="新建训练"
-        description="训练在服务端执行；方案与算法可独立配置。"
-        breadcrumb={[{ title: '训练任务', href: '/training' }, { title: '新建训练' }]}
+        title="开始现场重建"
+        description="选择案件现场资料与重建方案；详细算法参数可在高级选项中调整。"
+        breadcrumb={[{ title: '现场重建', href: '/training' }, { title: '开始现场重建' }]}
         onBack={() => navigate('/training')}
-        backTitle="返回训练任务列表"
+        backTitle="返回现场重建列表"
       />
       <Row gutter={16}>
         <Col xs={24} lg={16}>
@@ -316,20 +316,20 @@ export default function TrainingNewPage() {
               }}
               onFinish={(v) => void onFinish(v)}
             >
-              <Form.Item name="projectId" label="项目" rules={[{ required: true }]}>
+              <Form.Item name="projectId" label="案件" rules={[{ required: true }]}>
                 <Select options={projects.map((p) => ({ value: p.id, label: p.name }))} />
               </Form.Item>
-              <Form.Item name="datasetId" label="数据集" rules={[{ required: true }]}>
+              <Form.Item name="datasetId" label="现场资料 / 重建数据集" rules={[{ required: true }]}>
                 <Select options={datasets.map((d) => ({ value: d.id, label: d.name }))} />
               </Form.Item>
-              <Form.Item name="name" label="任务名称" rules={[{ required: true }]}>
-                <Input placeholder="根据项目与数据集自动建议" />
+              <Form.Item name="name" label="重建任务名称" rules={[{ required: true }]}>
+                <Input placeholder="根据案件与资料自动建议" />
               </Form.Item>
 
               <Form.Item name="speedPreset" hidden>
                 <Input />
               </Form.Item>
-              <Form.Item label="训练方案" required>
+              <Form.Item label="重建方案" required>
                 <TrainingSpeedPresetCards value={speedPreset} onChange={onSpeedPresetChange} />
               </Form.Item>
 

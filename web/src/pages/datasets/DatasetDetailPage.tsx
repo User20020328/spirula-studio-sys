@@ -63,7 +63,7 @@ export default function DatasetDetailPage() {
         disabled={!canTrain}
         onClick={() => navigate(`/training/new?projectId=${dataset.projectId}&datasetId=${dataset.id}`)}
       >
-        创建训练任务
+        开始现场重建
       </Button>
       <Button onClick={() => navigate(`/datasets/new?reprocess=${dataset.id}`)}>重新处理</Button>
     </Space>
@@ -76,7 +76,7 @@ export default function DatasetDetailPage() {
         description={`${project?.name ?? dataset.projectId} · ${statusLabel[dataset.status]} · 更新 ${dayjs(dataset.updatedAt).format('YYYY-MM-DD HH:mm')}`}
         breadcrumb={[{ title: '数据集', href: '/datasets' }, { title: dataset.name }]}
         onBack={() => navigate('/datasets')}
-        backTitle="返回数据集管理"
+        backTitle="返回现场资料"
         extra={headerExtra}
       />
       <Tabs

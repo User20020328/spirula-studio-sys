@@ -15,7 +15,7 @@ export default function ReportsPage() {
   const [reports, setReports] = useState<Report[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<string | undefined>()
+  const [status, setStatus] = useState<string | undefined>(params.get('status') ?? undefined)
   const [kind, setKind] = useState<ReportKind | undefined>()
   const [projectFilter, setProjectFilter] = useState<string | undefined>(params.get('projectId') ?? undefined)
 
@@ -39,13 +39,13 @@ export default function ReportsPage() {
   return (
     <div>
       <PageHeader
-        title="报告中心"
-        extra={<Button type="primary" onClick={() => navigate('/reports/new')}>新建报告</Button>}
+        title="现场图与报告"
+        extra={<Button type="primary" onClick={() => navigate('/reports/new')}>编制现场报告</Button>}
       />
       <Space wrap style={{ marginBottom: 16 }}>
         <Select
           allowClear
-          placeholder="项目"
+          placeholder="案件"
           style={{ width: 200 }}
           value={projectFilter}
           onChange={setProjectFilter}
@@ -63,6 +63,7 @@ export default function ReportsPage() {
           allowClear
           placeholder="状态"
           style={{ width: 140 }}
+          value={status}
           onChange={setStatus}
           options={[
             { value: 'draft', label: '草稿' },
@@ -72,7 +73,16 @@ export default function ReportsPage() {
             { value: 'failed', label: '失败' },
           ]}
         />
-        <Button onClick={() => setSearch('')}>重置筛选</Button>
+        <Button
+          onClick={() => {
+            setSearch('')
+            setStatus(undefined)
+            setKind(undefined)
+            setProjectFilter(undefined)
+          }}
+        >
+          重置筛选
+        </Button>
       </Space>
       <Table
         rowKey="id"
@@ -81,7 +91,7 @@ export default function ReportsPage() {
           { title: '名称', dataIndex: 'name' },
           { title: '编号', dataIndex: 'code' },
           { title: '类型', render: (_, r) => REPORT_KIND_META[r.kind].title },
-          { title: '项目', render: (_, r) => projects.find((p) => p.id === r.projectId)?.name ?? r.projectId },
+          { title: '案件', render: (_, r) => projects.find((p) => p.id === r.projectId)?.name ?? r.projectId },
           { title: '主图', render: (_, r) => (r.mainImageAssetId ? <Tag>已设置</Tag> : <Tag>缺主图</Tag>) },
           {
             title: '状态',

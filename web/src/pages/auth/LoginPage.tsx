@@ -45,9 +45,9 @@ export default function LoginPage() {
           />
           <div>
             <Typography.Title level={3} style={{ margin: 0, color: 'var(--text-primary)' }}>
-              Spirula Studio
+              交通事故现场绘图系统
             </Typography.Title>
-            <Typography.Text type="secondary">现场三维与报告工作台</Typography.Text>
+            <Typography.Text type="secondary">现场三维重建与报告工作台</Typography.Text>
           </div>
         </div>
 
@@ -69,7 +69,7 @@ export default function LoginPage() {
                   管理员：<Typography.Text code>admin</Typography.Text> / <Typography.Text code>Admin@2026</Typography.Text>
                 </li>
                 <li>
-                  普通用户：<Typography.Text code>analyst</Typography.Text> / <Typography.Text code>Analyst@2026</Typography.Text>（仅项目 A、B）
+                  普通用户：<Typography.Text code>analyst</Typography.Text> / <Typography.Text code>Analyst@2026</Typography.Text>（仅演示案件 A、B）
                 </li>
               </ul>
             }
@@ -99,11 +99,11 @@ export default function LoginPage() {
         </Form>
 
         <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0, fontSize: 12 }}>
-          登录即表示您同意在授权范围内使用本平台处理项目数据。遇到问题请联系系统管理员。
+          登录即表示您同意在授权范围内使用本平台处理案件现场数据。遇到问题请联系系统管理员。
         </Typography.Paragraph>
       </div>
       <Typography.Text type="secondary" style={{ marginTop: 16, fontSize: 12 }}>
-        <Link to="/login">Spirula Studio Web</Link>
+        <Link to="/login">交通事故现场绘图系统</Link>
       </Typography.Text>
     </div>
   )
