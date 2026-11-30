@@ -3,8 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Circle,
+  FlipHorizontal2,
+  FlipVertical2,
   Hand,
   Image as ImageIcon,
+  Lock,
   Minus,
   MousePointer2,
   Redo2,
@@ -12,10 +15,11 @@ import {
   Square,
   Type,
   Undo2,
+  Unlock,
   ZoomIn,
   ZoomOut,
   Ruler,
-  Shapes,
+  Spline,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -33,15 +37,14 @@ import { useDrawingSessionStore } from '@/store/useDrawingSessionStore'
 import { useReportDraftStore } from '@/store/useReportDraftStore'
 import { composeDrawingToPng } from '@/utils/composeDrawingPng'
 import { blobKeyForDrawingUpload, putBlob } from '@/services/persistence/blobStore'
-import { cloneObject } from '@/domain/drawing/geometry'
+import { cloneObject, flipObject, isObjectEditable } from '@/domain/drawing/geometry'
 import type { DrawingTool } from '@/domain/drawing/types'
 import type { Report } from '@/services/types'
 
 const TOOLS: { id: DrawingTool; label: string; icon: ReactNode }[] = [
   { id: 'select', label: '选择', icon: <MousePointer2 size={16} /> },
   { id: 'pan', label: '平移', icon: <Hand size={16} /> },
-  { id: 'line', label: '直线', icon: <Minus size={16} /> },
-  { id: 'polyline', label: '折线', icon: <Shapes size={16} /> },
+  { id: 'linework', label: '图线', icon: <Spline size={16} /> },
   { id: 'rect', label: '矩形', icon: <Square size={16} /> },
   { id: 'ellipse', label: '椭圆', icon: <Circle size={16} /> },
   { id: 'arrow', label: '箭头', icon: <ArrowRight size={16} /> },
@@ -76,11 +79,15 @@ export default function DrawingPage() {
     showGrid,
     snap,
     defaultLineStyleCode,
+    lineDrawMode,
+    activeLayerId,
     load,
     setTool,
     setView,
     setPendingSymbol,
     setDefaultLineStyleCode,
+    setLineDrawMode,
+    setActiveLayerId,
     commit,
     undo,
     redo,
@@ -88,6 +95,10 @@ export default function DrawingPage() {
     markClean,
     reset,
   } = useDrawingSessionStore()
+
+  useEffect(() => {
+    if (tool === 'linework') setSymbolOpen(true)
+  }, [tool])
 
   const filteredSymbols = useMemo(
     () => searchGbtSymbols(symbolQuery, symbolGroup),
@@ -250,8 +261,11 @@ export default function DrawingPage() {
           ))}
           <Tooltip title="场景图符" placement="right">
             <Button
-              type={symbolOpen ? 'primary' : 'text'}
-              onClick={() => setSymbolOpen((v) => !v)}
+              type={symbolOpen && tool !== 'linework' ? 'primary' : 'text'}
+              onClick={() => {
+                setSymbolOpen((v) => tool === 'linework' || !v)
+                if (tool === 'linework') setTool('select')
+              }}
               style={{ width: 36, height: 36, fontSize: 11 }}
             >
               符
@@ -259,7 +273,69 @@ export default function DrawingPage() {
           </Tooltip>
         </aside>
 
-        {symbolOpen ? (
+        {tool === 'linework' ? (
+          <aside
+            style={{
+              width: 220,
+              flex: '0 0 auto',
+              borderRight: '1px solid var(--border-subtle)',
+              background: 'var(--bg-elevated)',
+              display: 'flex',
+              flexDirection: 'column',
+              minHeight: 0,
+            }}
+          >
+            <div style={{ padding: 10, fontWeight: 600 }}>图线</div>
+            <div style={{ padding: '0 10px 8px', fontSize: 12, color: 'var(--text-secondary)' }}>绘制方式</div>
+            <div style={{ padding: '0 10px 12px', display: 'flex', gap: 6 }}>
+              <Button
+                size="small"
+                type={lineDrawMode === 'line' ? 'primary' : 'default'}
+                icon={<Minus size={14} />}
+                onClick={() => setLineDrawMode('line')}
+                block
+              >
+                直线
+              </Button>
+              <Button
+                size="small"
+                type={lineDrawMode === 'polyline' ? 'primary' : 'default'}
+                icon={<Spline size={14} />}
+                onClick={() => setLineDrawMode('polyline')}
+                block
+              >
+                折线
+              </Button>
+            </div>
+            <div style={{ padding: '0 10px 8px', fontSize: 12, color: 'var(--text-secondary)' }}>图线样式</div>
+            <div style={{ flex: 1, overflow: 'auto', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {LINE_STYLE_DEFS.map((d) => {
+                const active = defaultLineStyleCode === d.code
+                return (
+                  <button
+                    key={d.code}
+                    type="button"
+                    onClick={() => setDefaultLineStyleCode(d.code)}
+                    style={{
+                      textAlign: 'left',
+                      background: active ? 'rgba(49,133,255,0.12)' : '#f4f6fa',
+                      border: active ? '1px solid #3185ff' : '1px solid var(--border-subtle)',
+                      borderRadius: 6,
+                      padding: 8,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
+                      {d.code} {d.nameZh}
+                    </div>
+                    <LineStylePreview code={d.code} compact />
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{d.usage}</div>
+                  </button>
+                )
+              })}
+            </div>
+          </aside>
+        ) : symbolOpen ? (
           <aside
             style={{
               width: 220,
@@ -529,6 +605,42 @@ export default function DrawingPage() {
                   }
                 />
               </div>
+              <Space wrap>
+                <Button
+                  size="small"
+                  icon={<FlipHorizontal2 size={14} />}
+                  disabled={!isObjectEditable(selected, doc.layers)}
+                  onClick={() => {
+                    const next = flipObject(selected, 'h')
+                    commit({ type: 'updateObject', id: selected.id, patch: next })
+                  }}
+                >
+                  水平翻转
+                </Button>
+                <Button
+                  size="small"
+                  icon={<FlipVertical2 size={14} />}
+                  disabled={!isObjectEditable(selected, doc.layers)}
+                  onClick={() => {
+                    const next = flipObject(selected, 'v')
+                    commit({ type: 'updateObject', id: selected.id, patch: next })
+                  }}
+                >
+                  垂直翻转
+                </Button>
+              </Space>
+              <div>
+                元素锁定{' '}
+                <Switch
+                  checked={!!selected.locked}
+                  onChange={(locked) =>
+                    commit({ type: 'updateObject', id: selected.id, patch: { locked } })
+                  }
+                />
+                <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--text-muted)' }}>
+                  {selected.locked ? '已锁定，不可拖动/变换/删除' : '未锁定'}
+                </span>
+              </div>
               {selected.type === 'symbol' ? (
                 <>
                   <div>
@@ -541,13 +653,17 @@ export default function DrawingPage() {
                       min={0.25}
                       max={3}
                       step={0.05}
-                      value={selected.transform.scaleX}
+                      value={Math.abs(selected.transform.scaleX)}
                       onChange={(v) =>
                         commit({
                           type: 'updateObject',
                           id: selected.id,
                           patch: {
-                            transform: { ...selected.transform, scaleX: v, scaleY: v },
+                            transform: {
+                              ...selected.transform,
+                              scaleX: Math.sign(selected.transform.scaleX || 1) * v,
+                              scaleY: Math.sign(selected.transform.scaleY || 1) * v,
+                            },
                           },
                         })
                       }
@@ -578,6 +694,7 @@ export default function DrawingPage() {
               <Space>
                 <Button
                   size="small"
+                  disabled={!isObjectEditable(selected, doc.layers)}
                   onClick={() => {
                     const copy = cloneObject(selected)
                     commit({ type: 'addObject', object: copy })
@@ -588,6 +705,7 @@ export default function DrawingPage() {
                 <Button
                   size="small"
                   danger
+                  disabled={!isObjectEditable(selected, doc.layers)}
                   onClick={() => commit({ type: 'removeObjects', ids: [selected.id] })}
                 >
                   删除
@@ -597,6 +715,7 @@ export default function DrawingPage() {
           )}
 
           <div style={{ marginTop: 16, fontWeight: 600 }}>图层</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>点击名称设为当前绘制层</div>
           <Space direction="vertical" style={{ width: '100%', marginTop: 8 }}>
             {[...doc.layers]
               .sort((a, b) => b.order - a.order)
@@ -609,23 +728,29 @@ export default function DrawingPage() {
                     alignItems: 'center',
                     fontSize: 12,
                     padding: '4px 6px',
-                    background: 'var(--bg-elevated)',
+                    background: activeLayerId === layer.id ? 'rgba(49,133,255,0.12)' : 'var(--bg-elevated)',
                     borderRadius: 4,
+                    border: activeLayerId === layer.id ? '1px solid #3185ff' : '1px solid transparent',
+                    cursor: 'pointer',
                   }}
+                  onClick={() => setActiveLayerId(layer.id)}
                 >
-                  <Switch
-                    size="small"
-                    checked={layer.visible}
-                    onChange={(visible) =>
-                      commit({
-                        type: 'setLayers',
-                        layers: doc.layers.map((l) => (l.id === layer.id ? { ...l, visible } : l)),
-                      })
-                    }
-                  />
+                  <span onClick={(e) => e.stopPropagation()}>
+                    <Switch
+                      size="small"
+                      checked={layer.visible}
+                      onChange={(visible) =>
+                        commit({
+                          type: 'setLayers',
+                          layers: doc.layers.map((l) => (l.id === layer.id ? { ...l, visible } : l)),
+                        })
+                      }
+                    />
+                  </span>
                   <Input
                     size="small"
                     value={layer.name}
+                    onClick={(e) => e.stopPropagation()}
                     onChange={(e) =>
                       commit({
                         type: 'setLayers',
@@ -636,15 +761,15 @@ export default function DrawingPage() {
                   <Button
                     size="small"
                     type="text"
-                    onClick={() =>
+                    icon={layer.locked ? <Lock size={12} /> : <Unlock size={12} />}
+                    onClick={(e) => {
+                      e.stopPropagation()
                       commit({
                         type: 'setLayers',
                         layers: doc.layers.map((l) => (l.id === layer.id ? { ...l, locked: !l.locked } : l)),
                       })
-                    }
-                  >
-                    {layer.locked ? '锁' : '开'}
-                  </Button>
+                    }}
+                  />
                 </div>
               ))}
           </Space>
@@ -679,7 +804,7 @@ export default function DrawingPage() {
   )
 }
 
-function LineStylePreview({ code }: { code: LineStyleCode }) {
+function LineStylePreview({ code, compact }: { code: LineStyleCode; compact?: boolean }) {
   const def = LINE_STYLE_DEFS.find((d) => d.code === code)
   if (!def) return null
   const path =
@@ -688,15 +813,28 @@ function LineStylePreview({ code }: { code: LineStyleCode }) {
       : code === 'D'
         ? 'M4 14 L14 6 L24 14 L34 22 L44 14 L54 6 L60 14'
         : 'M4 14 H60'
-  const dash =
-    code === 'F' ? '8 4' : code === 'G' ? '12 3 2 3' : undefined
+  const dash = code === 'F' ? '8 4' : code === 'G' ? '12 3 2 3' : undefined
   const sw = code === 'A' ? 3 : 1.2
   return (
-    <div style={{ marginTop: 6 }}>
-      <svg width="100%" height={28} viewBox="0 0 64 28" style={{ background: '#f4f6fa', borderRadius: 4 }}>
-        <path d={path} fill="none" stroke="#111" strokeWidth={sw} strokeDasharray={dash} />
+    <div style={{ marginTop: compact ? 0 : 6 }}>
+      <svg
+        width="100%"
+        height={compact ? 22 : 28}
+        viewBox="0 0 64 28"
+        style={{ background: compact ? 'transparent' : '#f4f6fa', borderRadius: 4 }}
+        shapeRendering="geometricPrecision"
+      >
+        <path
+          d={path}
+          fill="none"
+          stroke="#111"
+          strokeWidth={sw}
+          strokeDasharray={dash}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{def.usage}</div>
+      {!compact ? <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{def.usage}</div> : null}
     </div>
   )
 }

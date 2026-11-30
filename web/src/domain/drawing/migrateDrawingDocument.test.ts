@@ -44,6 +44,9 @@ describe('migrateDrawingDocument', () => {
     const unknown = next.objects.find((o) => o.id === 's2')
     expect(mapped && mapped.type === 'symbol' && mapped.symbolId).toBe('t01_03')
     expect(unknown && unknown.type === 'symbol' && unknown.legacySymbol).toBe(true)
+    expect(mapped?.layerId).toBe('layer-traffic')
+    expect(next.layers.some((l) => l.id === 'layer-traffic' && l.name === '交通元素类')).toBe(true)
+    expect(next.layers.some((l) => l.id === 'layer-safety')).toBe(true)
   })
 
   it('round-trips empty v2 document fields', () => {

@@ -1,12 +1,45 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { applyCalibration } from '@/domain/drawing/calibration'
-import { hitTestObject, newDrawingId, screenToCanvas, cloneObject } from '@/domain/drawing/geometry'
+import {
+  hitTestObject,
+  isObjectEditable,
+  newDrawingId,
+  pointerAngleAboutObject,
+  resizeByHandle,
+  rotateByHandle,
+  screenToCanvas,
+  cloneObject,
+  setLineEndpoint,
+  setPolylineVertex,
+  type ResizeHandle,
+} from '@/domain/drawing/geometry'
 import { defaultSymbolDisplaySize, getGbtSymbol } from '@/domain/drawing/gbtSymbolCatalog'
+import { layerIdForSymbolUiCategory } from '@/domain/drawing/layerMapping'
 import { DEFAULT_PAPER_LINE_WIDTH_B_MM } from '@/domain/drawing/lineStyles'
 import { DEFAULT_STYLE, type DrawingObject, type DrawingStyle, type Vec2 } from '@/domain/drawing/types'
 import { useDrawingSessionStore } from '@/store/useDrawingSessionStore'
 import { DrawingObjectView } from '@/pages/reports/drawing/DrawingObjectViews'
+import { SelectionOverlay, type SelectionInteraction } from '@/pages/reports/drawing/SelectionOverlay'
 import { getBlob } from '@/services/persistence/blobStore'
+
+type DragMode =
+  | { kind: 'pan'; origin: Vec2 }
+  | { kind: 'move'; ids: string[]; origin: Vec2; starts: Record<string, Vec2> }
+  | {
+      kind: 'resize'
+      id: string
+      handle: ResizeHandle
+      snapshot: DrawingObject
+    }
+  | {
+      kind: 'rotate'
+      id: string
+      snapshot: DrawingObject
+      startAngle: number
+      startPointerAngle: number
+    }
+  | { kind: 'line-endpoint'; id: string; endpoint: 0 | 1; snapshot: DrawingObject }
+  | { kind: 'poly-vertex'; id: string; index: number; snapshot: DrawingObject }
 
 export function DrawingCanvas() {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -20,6 +53,8 @@ export function DrawingCanvas() {
     snap,
     pendingSymbolId,
     defaultLineStyleCode,
+    lineDrawMode,
+    activeLayerId,
     commit,
     setSelected,
     setView,
@@ -35,9 +70,7 @@ export function DrawingCanvas() {
   const [draftStart, setDraftStart] = useState<Vec2 | null>(null)
   const [draftCurrent, setDraftCurrent] = useState<Vec2 | null>(null)
   const [polyPoints, setPolyPoints] = useState<Vec2[]>([])
-  const [dragIds, setDragIds] = useState<string[] | null>(null)
-  const [dragOrigin, setDragOrigin] = useState<Vec2 | null>(null)
-  const [dragStartTransforms, setDragStartTransforms] = useState<Record<string, Vec2>>({})
+  const [drag, setDrag] = useState<DragMode | null>(null)
   const [spacePan, setSpacePan] = useState(false)
   const [bgUrl, setBgUrl] = useState<string>()
   const [calibratePts, setCalibratePts] = useState<Vec2[]>([])
@@ -80,13 +113,20 @@ export function DrawingCanvas() {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault()
         if (!st.doc || !st.selectedIds.length) return
-        const clones = st.doc.objects.filter((o) => st.selectedIds.includes(o.id)).map((o) => cloneObject(o))
+        const clones = st.doc.objects
+          .filter((o) => st.selectedIds.includes(o.id) && isObjectEditable(o, st.doc!.layers))
+          .map((o) => cloneObject(o))
         for (const c of clones) st.commit({ type: 'addObject', object: c })
         st.setSelected(clones.map((c) => c.id))
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (!st.selectedIds.length) return
+        if (!st.selectedIds.length || !st.doc) return
         e.preventDefault()
-        st.commit({ type: 'removeObjects', ids: st.selectedIds })
+        const ids = st.selectedIds.filter((id) => {
+          const o = st.doc!.objects.find((x) => x.id === id)
+          return o && isObjectEditable(o, st.doc!.layers)
+        })
+        if (!ids.length) return
+        st.commit({ type: 'removeObjects', ids })
         st.setSelected([])
       } else if (e.key === 'Escape') {
         setDraftStart(null)
@@ -118,29 +158,84 @@ export function DrawingCanvas() {
     return snapPt(screenToCanvas(e.clientX, e.clientY, svgRef.current, pan, zoom))
   }
 
+  const replaceObjectLive = (id: string, next: DrawingObject) => {
+    const { replaceDoc } = useDrawingSessionStore.getState()
+    if (!doc) return
+    replaceDoc(
+      {
+        ...doc,
+        objects: doc.objects.map((o) => (o.id === id ? next : o)),
+      },
+      true,
+    )
+  }
+
+  const commitObjectChange = (id: string, snapshot: DrawingObject, final: DrawingObject) => {
+    const st = useDrawingSessionStore.getState()
+    const cur = st.doc
+    if (!cur) return
+    // restore snapshot then commit final for undo
+    st.replaceDoc(
+      {
+        ...cur,
+        objects: cur.objects.map((o) => (o.id === id ? snapshot : o)),
+      },
+      true,
+    )
+    const { id: _id, type: _type, ...rest } = final
+    void _id
+    void _type
+    st.commit({ type: 'updateObject', id, patch: rest as Partial<DrawingObject> })
+  }
+
+  const onSelectionInteract = (e: ReactPointerEvent, interaction: SelectionInteraction) => {
+    const id = selectedIds[0]
+    const obj = doc.objects.find((o) => o.id === id)
+    if (!obj || !isObjectEditable(obj, doc.layers)) return
+    const pt = toLocal(e)
+    if (interaction.kind === 'resize') {
+      setDrag({ kind: 'resize', id, handle: interaction.handle, snapshot: structuredClone(obj) })
+    } else if (interaction.kind === 'rotate') {
+      setDrag({
+        kind: 'rotate',
+        id,
+        snapshot: structuredClone(obj),
+        startAngle: obj.transform.rotation,
+        startPointerAngle: pointerAngleAboutObject(obj, pt),
+      })
+    } else if (interaction.kind === 'line-endpoint') {
+      setDrag({ kind: 'line-endpoint', id, endpoint: interaction.endpoint, snapshot: structuredClone(obj) })
+    } else if (interaction.kind === 'poly-vertex') {
+      setDrag({ kind: 'poly-vertex', id, index: interaction.index, snapshot: structuredClone(obj) })
+    }
+  }
+
   const onPointerDownBg = (e: ReactPointerEvent) => {
     if (e.button !== 0) return
     const pt = toLocal(e)
     const effectiveTool = spacePan ? 'pan' : tool
 
     if (effectiveTool === 'pan') {
-      setDragOrigin({ x: e.clientX - pan.x, y: e.clientY - pan.y })
-      setDragIds(['__pan__'])
+      setDrag({ kind: 'pan', origin: { x: e.clientX - pan.x, y: e.clientY - pan.y } })
       return
     }
 
     if (effectiveTool === 'select') {
-      const layers = new Map(doc.layers.map((l) => [l.id, l]))
       const hit = [...doc.objects].reverse().find((o) => {
-        const layer = layers.get(o.layerId)
-        if (!layer?.visible || layer.locked || o.locked) return false
+        const layer = doc.layers.find((l) => l.id === o.layerId)
+        if (!layer?.visible) return false
         return hitTestObject(o, pt)
       })
       if (hit) {
         setSelected([hit.id])
-        setDragIds([hit.id])
-        setDragOrigin(pt)
-        setDragStartTransforms({ [hit.id]: { x: hit.transform.x, y: hit.transform.y } })
+        if (isObjectEditable(hit, doc.layers)) {
+          setDrag({
+            kind: 'move',
+            ids: [hit.id],
+            origin: pt,
+            starts: { [hit.id]: { x: hit.transform.x, y: hit.transform.y } },
+          })
+        }
       } else {
         setSelected([])
       }
@@ -150,10 +245,11 @@ export function DrawingCanvas() {
     if (effectiveTool === 'symbol' && pendingSymbolId) {
       const meta = getGbtSymbol(pendingSymbolId)
       const size = meta ? defaultSymbolDisplaySize(meta, 96) : { width: 80, height: 80 }
+      const layerId = meta ? layerIdForSymbolUiCategory(meta.uiCategory) : activeLayerId
       const obj: DrawingObject = {
         id: newDrawingId('symbol'),
         type: 'symbol',
-        layerId: 'layer-symbol',
+        layerId,
         symbolId: pendingSymbolId,
         width: size.width,
         height: size.height,
@@ -184,12 +280,11 @@ export function DrawingCanvas() {
       return
     }
 
-    if (effectiveTool === 'polyline') {
+    if (effectiveTool === 'linework' && lineDrawMode === 'polyline') {
       setPolyPoints((prev) => [...prev, pt])
       return
     }
 
-    // calibration via dimension tool + Alt? Use basemap tool secondary: hold Alt on dimension for calibrate
     if (effectiveTool === 'dimension' && e.altKey) {
       const next = [...calibratePts, pt].slice(-2)
       setCalibratePts(next)
@@ -210,22 +305,22 @@ export function DrawingCanvas() {
   }
 
   const onPointerMove = (e: ReactPointerEvent) => {
-    if (dragIds?.includes('__pan__') && dragOrigin) {
-      setView({ pan: { x: e.clientX - dragOrigin.x, y: e.clientY - dragOrigin.y } })
+    if (drag?.kind === 'pan') {
+      setView({ pan: { x: e.clientX - drag.origin.x, y: e.clientY - drag.origin.y } })
       return
     }
     const pt = toLocal(e)
-    if (dragIds && dragOrigin && !dragIds.includes('__pan__')) {
-      const dx = pt.x - dragOrigin.x
-      const dy = pt.y - dragOrigin.y
+
+    if (drag?.kind === 'move') {
+      const dx = pt.x - drag.origin.x
+      const dy = pt.y - drag.origin.y
       const { replaceDoc } = useDrawingSessionStore.getState()
-      if (!doc) return
       replaceDoc(
         {
           ...doc,
           objects: doc.objects.map((o) => {
-            if (!dragIds.includes(o.id)) return o
-            const start = dragStartTransforms[o.id]
+            if (!drag.ids.includes(o.id)) return o
+            const start = drag.starts[o.id]
             if (!start) return o
             return { ...o, transform: { ...o.transform, x: start.x + dx, y: start.y + dy } }
           }),
@@ -234,16 +329,40 @@ export function DrawingCanvas() {
       )
       return
     }
+
+    if (drag?.kind === 'resize') {
+      const next = resizeByHandle(drag.snapshot, drag.handle, pt)
+      replaceObjectLive(drag.id, next)
+      return
+    }
+
+    if (drag?.kind === 'rotate') {
+      const next = rotateByHandle(drag.snapshot, pt, drag.startAngle, drag.startPointerAngle)
+      replaceObjectLive(drag.id, next)
+      return
+    }
+
+    if (drag?.kind === 'line-endpoint') {
+      const next = setLineEndpoint(drag.snapshot, drag.endpoint, pt)
+      replaceObjectLive(drag.id, next)
+      return
+    }
+
+    if (drag?.kind === 'poly-vertex') {
+      const next = setPolylineVertex(drag.snapshot, drag.index, pt)
+      replaceObjectLive(drag.id, next)
+      return
+    }
+
     if (draftStart) setDraftCurrent(pt)
   }
 
   const onPointerUp = () => {
-    // 拖拽结束：将 replaceDoc 的结果固化为一条可撤销 op（仅单选）
-    if (dragIds?.length === 1 && !dragIds.includes('__pan__')) {
-      const id = dragIds[0]
-      const start = dragStartTransforms[id]
+    if (drag?.kind === 'move') {
       const st = useDrawingSessionStore.getState()
       const cur = st.doc
+      const id = drag.ids[0]
+      const start = drag.starts[id]
       const obj = cur?.objects.find((o) => o.id === id)
       if (start && cur && obj && (obj.transform.x !== start.x || obj.transform.y !== start.y)) {
         const final = { ...obj.transform }
@@ -258,25 +377,44 @@ export function DrawingCanvas() {
         )
         st.commit({ type: 'updateObject', id, patch: { transform: final } })
       }
+    } else if (
+      drag?.kind === 'resize' ||
+      drag?.kind === 'rotate' ||
+      drag?.kind === 'line-endpoint' ||
+      drag?.kind === 'poly-vertex'
+    ) {
+      const st = useDrawingSessionStore.getState()
+      const final = st.doc?.objects.find((o) => o.id === drag.id)
+      if (final) commitObjectChange(drag.id, drag.snapshot, final)
     }
-    setDragStartTransforms({})
 
-    if (draftStart && draftCurrent && tool !== 'polyline' && tool !== 'select' && tool !== 'pan' && tool !== 'symbol' && tool !== 'text' && tool !== 'basemap') {
+    if (
+      draftStart &&
+      draftCurrent &&
+      tool !== 'select' &&
+      tool !== 'pan' &&
+      tool !== 'symbol' &&
+      tool !== 'text' &&
+      tool !== 'basemap' &&
+      !(tool === 'linework' && lineDrawMode === 'polyline')
+    ) {
       const dx = draftCurrent.x - draftStart.x
       const dy = draftCurrent.y - draftStart.y
       if (Math.hypot(dx, dy) > 3) {
         const lineCode = tool === 'dimension' ? 'B' : defaultLineStyleCode
+        const layerForLine = tool === 'dimension' ? 'layer-anno' : activeLayerId || 'layer-road'
         const base = {
-          id: newDrawingId(tool),
-          layerId: tool === 'dimension' ? 'layer-anno' : 'layer-road',
+          id: newDrawingId(tool === 'linework' ? 'line' : tool),
+          layerId: layerForLine,
           transform: { x: draftStart.x, y: draftStart.y, rotation: 0, scaleX: 1, scaleY: 1 },
           style: styleWithLine({ lineStyleCode: lineCode }),
         }
         let obj: DrawingObject | null = null
-        if (tool === 'line') obj = { ...base, type: 'line', x2: dx, y2: dy }
+        if (tool === 'linework' && lineDrawMode === 'line') obj = { ...base, type: 'line', x2: dx, y2: dy }
         if (tool === 'arrow') obj = { ...base, type: 'arrow', x2: dx, y2: dy }
         if (tool === 'dimension') obj = { ...base, type: 'dimension', x2: dx, y2: dy }
-        if (tool === 'rect') obj = { ...base, type: 'rect', width: dx, height: dy, style: styleWithLine({ lineStyleCode: undefined }) }
+        if (tool === 'rect')
+          obj = { ...base, type: 'rect', width: dx, height: dy, style: styleWithLine({ lineStyleCode: undefined }) }
         if (tool === 'ellipse')
           obj = {
             ...base,
@@ -294,8 +432,7 @@ export function DrawingCanvas() {
     }
     setDraftStart(null)
     setDraftCurrent(null)
-    setDragIds(null)
-    setDragOrigin(null)
+    setDrag(null)
   }
 
   const finishPolyline = () => {
@@ -307,7 +444,7 @@ export function DrawingCanvas() {
     const obj: DrawingObject = {
       id: newDrawingId('polyline'),
       type: 'polyline',
-      layerId: 'layer-road',
+      layerId: activeLayerId || 'layer-road',
       points: polyPoints.map((p) => ({ x: p.x - origin.x, y: p.y - origin.y })),
       transform: { x: origin.x, y: origin.y, rotation: 0, scaleX: 1, scaleY: 1 },
       style: styleWithLine(),
@@ -319,14 +456,20 @@ export function DrawingCanvas() {
   }
 
   const sortedLayers = [...doc.layers].sort((a, b) => a.order - b.order)
+  const selectedObj = doc.objects.find((o) => o.id === selectedIds[0])
+  const selectedLocked = selectedObj ? !isObjectEditable(selectedObj, doc.layers) : false
 
   return (
-    <div style={{ flex: 1, minHeight: 0, minWidth: 0, background: '#1a2438', position: 'relative' }} onDoubleClick={finishPolyline}>
+    <div
+      style={{ flex: 1, minHeight: 0, minWidth: 0, background: '#1a2438', position: 'relative' }}
+      onDoubleClick={finishPolyline}
+    >
       <svg
         ref={svgRef}
         width="100%"
         height="100%"
         style={{ display: 'block', background: '#1a2438', touchAction: 'none' }}
+        shapeRendering="geometricPrecision"
         onPointerDown={onPointerDownBg}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -373,23 +516,38 @@ export function DrawingCanvas() {
                     <DrawingObjectView
                       key={o.id}
                       obj={o}
-                      selected={selectedIds.includes(o.id)}
+                      selected={false}
                       calibration={doc.calibration}
                       paperLineWidthBMm={doc.paperLineWidthBMm ?? DEFAULT_PAPER_LINE_WIDTH_B_MM}
                       onPointerDown={(ev, id) => {
                         if (tool !== 'select' && !spacePan) return
                         ev.stopPropagation()
-                        const obj = doc.objects.find((o) => o.id === id)
+                        const target = doc.objects.find((x) => x.id === id)
+                        if (!target) return
+                        const layerOf = doc.layers.find((l) => l.id === target.layerId)
+                        if (!layerOf?.visible) return
                         setSelected([id])
-                        setDragIds([id])
-                        setDragOrigin(toLocal(ev))
-                        if (obj) setDragStartTransforms({ [id]: { x: obj.transform.x, y: obj.transform.y } })
+                        if (!isObjectEditable(target, doc.layers)) return
+                        setDrag({
+                          kind: 'move',
+                          ids: [id],
+                          origin: toLocal(ev),
+                          starts: { [id]: { x: target.transform.x, y: target.transform.y } },
+                        })
                       }}
                     />
                   ))}
               </g>
             ),
           )}
+          {selectedObj ? (
+            <SelectionOverlay
+              obj={selectedObj}
+              zoom={zoom}
+              locked={selectedLocked}
+              onInteract={onSelectionInteract}
+            />
+          ) : null}
           {draftStart && draftCurrent ? (
             <line
               x1={draftStart.x}
@@ -398,6 +556,7 @@ export function DrawingCanvas() {
               y2={draftCurrent.y}
               stroke="#3185ff"
               strokeDasharray="4 3"
+              strokeLinecap="round"
               className="drawing-edit-chrome"
             />
           ) : null}
@@ -406,13 +565,27 @@ export function DrawingCanvas() {
           ))}
         </g>
       </svg>
-      {tool === 'polyline' ? (
-        <div style={{ position: 'absolute', left: 12, bottom: 12, color: '#9aabc5', fontSize: 12 }} className="drawing-edit-chrome">
+      {tool === 'linework' && lineDrawMode === 'polyline' ? (
+        <div
+          style={{ position: 'absolute', left: 12, bottom: 12, color: '#9aabc5', fontSize: 12 }}
+          className="drawing-edit-chrome"
+        >
           折线：单击加点，双击结束
         </div>
       ) : null}
+      {tool === 'linework' && lineDrawMode === 'line' ? (
+        <div
+          style={{ position: 'absolute', left: 12, bottom: 12, color: '#9aabc5', fontSize: 12 }}
+          className="drawing-edit-chrome"
+        >
+          直线：拖拽起点到终点
+        </div>
+      ) : null}
       {tool === 'dimension' ? (
-        <div style={{ position: 'absolute', left: 12, bottom: 12, color: '#9aabc5', fontSize: 12 }} className="drawing-edit-chrome">
+        <div
+          style={{ position: 'absolute', left: 12, bottom: 12, color: '#9aabc5', fontSize: 12 }}
+          className="drawing-edit-chrome"
+        >
           尺寸：拖拽两点；按住 Alt 点击两点进行比例校准
         </div>
       ) : null}

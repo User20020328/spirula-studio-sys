@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { applyDrawingOp, invertDrawingOp, type DrawingOp } from '@/domain/drawing/ops'
 import { migrateDrawingDocument } from '@/domain/drawing/migrateDrawingDocument'
-import type { DrawingDocument, DrawingTool, LineStyleCode, Vec2 } from '@/domain/drawing/types'
+import type { DrawingDocument, DrawingTool, LineDrawMode, LineStyleCode, Vec2 } from '@/domain/drawing/types'
 
 interface HistoryEntry {
   op: DrawingOp
@@ -21,6 +21,8 @@ interface DrawingSessionState {
   pendingSymbolId?: string
   /** 新绘直线/折线等对象的默认表 D.1 图线代号 */
   defaultLineStyleCode: LineStyleCode
+  lineDrawMode: LineDrawMode
+  activeLayerId: string
   undoStack: HistoryEntry[]
   redoStack: HistoryEntry[]
   load: (doc: DrawingDocument) => void
@@ -29,6 +31,8 @@ interface DrawingSessionState {
   setView: (partial: Partial<Pick<DrawingSessionState, 'pan' | 'zoom' | 'showGrid' | 'snap'>>) => void
   setPendingSymbol: (id?: string) => void
   setDefaultLineStyleCode: (code: LineStyleCode) => void
+  setLineDrawMode: (mode: LineDrawMode) => void
+  setActiveLayerId: (id: string) => void
   commit: (op: DrawingOp) => void
   undo: () => void
   redo: () => void
@@ -53,11 +57,14 @@ export const useDrawingSessionStore = create<DrawingSessionState>((set, get) => 
   selectedIds: [],
   ...initialView,
   defaultLineStyleCode: 'A',
+  lineDrawMode: 'line',
+  activeLayerId: 'layer-road',
   undoStack: [],
   redoStack: [],
-  load: (doc) =>
+  load: (doc) => {
+    const migrated = migrateDrawingDocument(doc)
     set({
-      doc: migrateDrawingDocument(doc),
+      doc: migrated,
       dirty: false,
       saving: 'idle',
       selectedIds: [],
@@ -66,13 +73,18 @@ export const useDrawingSessionStore = create<DrawingSessionState>((set, get) => 
       tool: 'select',
       pendingSymbolId: undefined,
       defaultLineStyleCode: 'A',
+      lineDrawMode: 'line',
+      activeLayerId: migrated.layers.find((l) => l.id === 'layer-road')?.id ?? migrated.layers[0]?.id ?? 'layer-road',
       ...initialView,
-    }),
+    })
+  },
   setTool: (tool) => set({ tool }),
   setSelected: (selectedIds) => set({ selectedIds }),
   setView: (partial) => set(partial),
   setPendingSymbol: (pendingSymbolId) => set({ pendingSymbolId, tool: pendingSymbolId ? 'symbol' : get().tool }),
   setDefaultLineStyleCode: (defaultLineStyleCode) => set({ defaultLineStyleCode }),
+  setLineDrawMode: (lineDrawMode) => set({ lineDrawMode }),
+  setActiveLayerId: (activeLayerId) => set({ activeLayerId }),
   commit: (op) => {
     const { doc } = get()
     if (!doc) return
@@ -121,6 +133,8 @@ export const useDrawingSessionStore = create<DrawingSessionState>((set, get) => 
       redoStack: [],
       pendingSymbolId: undefined,
       defaultLineStyleCode: 'A',
+      lineDrawMode: 'line',
+      activeLayerId: 'layer-road',
       ...initialView,
     }),
 }))

@@ -28,9 +28,15 @@ function strokeProps(style: DrawingStyle, paperLineWidthBMm: number, points: { x
   return { geom, dash }
 }
 
+const PATH_QUALITY = {
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  shapeRendering: 'geometricPrecision' as const,
+}
+
 export function DrawingObjectView({
   obj,
-  selected,
+  selected: _selected,
   calibration,
   paperLineWidthBMm = DEFAULT_PAPER_LINE_WIDTH_B_MM,
   onPointerDown,
@@ -41,6 +47,7 @@ export function DrawingObjectView({
   paperLineWidthBMm?: number
   onPointerDown: (e: PointerEvent, id: string) => void
 }) {
+  void _selected
   const t = obj.transform
   const common = {
     opacity: obj.style.opacity,
@@ -51,21 +58,6 @@ export function DrawingObjectView({
     style: { cursor: 'pointer' } as const,
   }
 
-  const sel = selected ? (
-    <rect
-      x={-4}
-      y={-4}
-      width={boxW(obj) + 8}
-      height={boxH(obj) + 8}
-      fill="none"
-      stroke="#3185ff"
-      strokeWidth={1}
-      strokeDasharray="4 2"
-      pointerEvents="none"
-      className="drawing-edit-chrome"
-    />
-  ) : null
-
   switch (obj.type) {
     case 'line': {
       const { geom, dash } = strokeProps(obj.style, paperLineWidthBMm, [
@@ -73,9 +65,8 @@ export function DrawingObjectView({
         { x: obj.x2, y: obj.y2 },
       ])
       return (
-        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash}>
+        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash} {...PATH_QUALITY}>
           <path d={pointsToSvgPath(geom.points)} fill="none" />
-          {sel}
         </g>
       )
     }
@@ -85,9 +76,8 @@ export function DrawingObjectView({
         { x: obj.x2, y: obj.y2 },
       ])
       return (
-        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash}>
+        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash} {...PATH_QUALITY}>
           <path d={pointsToSvgPath(geom.points)} fill="none" markerEnd="url(#arrowHead)" />
-          {sel}
         </g>
       )
     }
@@ -95,24 +85,31 @@ export function DrawingObjectView({
       const raw = obj.points.length ? obj.points : [{ x: 0, y: 0 }]
       const { geom, dash } = strokeProps(obj.style, paperLineWidthBMm, raw)
       return (
-        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash}>
-          <path d={pointsToSvgPath(geom.points, obj.closed)} />
-          {sel}
+        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash} {...PATH_QUALITY}>
+          <path d={pointsToSvgPath(geom.points, obj.closed)} fill="none" />
         </g>
       )
     }
     case 'rect':
       return (
-        <g {...common} strokeWidth={obj.style.strokeWidth} strokeDasharray={obj.style.strokeDasharray}>
+        <g
+          {...common}
+          strokeWidth={obj.style.strokeWidth}
+          strokeDasharray={obj.style.strokeDasharray}
+          {...PATH_QUALITY}
+        >
           <rect x={0} y={0} width={obj.width} height={obj.height} />
-          {sel}
         </g>
       )
     case 'ellipse':
       return (
-        <g {...common} strokeWidth={obj.style.strokeWidth} strokeDasharray={obj.style.strokeDasharray}>
+        <g
+          {...common}
+          strokeWidth={obj.style.strokeWidth}
+          strokeDasharray={obj.style.strokeDasharray}
+          {...PATH_QUALITY}
+        >
           <ellipse cx={0} cy={0} rx={obj.rx} ry={obj.ry} />
-          {sel}
         </g>
       )
     case 'text':
@@ -121,7 +118,6 @@ export function DrawingObjectView({
           <text x={0} y={0} fontSize={obj.style.fontSize ?? 14} fill={obj.style.stroke} stroke="none">
             {obj.text}
           </text>
-          {sel}
         </g>
       )
     case 'dimension': {
@@ -140,7 +136,7 @@ export function DrawingObjectView({
         ],
       )
       return (
-        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash}>
+        <g {...common} strokeWidth={geom.lineWidth} strokeDasharray={dash} {...PATH_QUALITY}>
           <path d={pointsToSvgPath(geom.points)} fill="none" />
           <text
             x={obj.x2 / 2}
@@ -152,7 +148,6 @@ export function DrawingObjectView({
           >
             {label}
           </text>
-          {sel}
         </g>
       )
     }
@@ -183,25 +178,10 @@ export function DrawingObjectView({
               {meta.isExtraExample ? '（补充示例）' : ''} · {meta.status}
             </title>
           ) : null}
-          {sel}
         </g>
       )
     }
     default:
       return null
   }
-}
-
-function boxW(obj: DrawingObject) {
-  if (obj.type === 'rect' || obj.type === 'symbol') return Math.abs(obj.width)
-  if (obj.type === 'ellipse') return Math.abs(obj.rx) * 2
-  if (obj.type === 'line' || obj.type === 'arrow' || obj.type === 'dimension') return Math.abs(obj.x2)
-  return 40
-}
-
-function boxH(obj: DrawingObject) {
-  if (obj.type === 'rect' || obj.type === 'symbol') return Math.abs(obj.height)
-  if (obj.type === 'ellipse') return Math.abs(obj.ry) * 2
-  if (obj.type === 'line' || obj.type === 'arrow' || obj.type === 'dimension') return Math.abs(obj.y2)
-  return 24
 }

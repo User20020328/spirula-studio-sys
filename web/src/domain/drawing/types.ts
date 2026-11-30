@@ -38,8 +38,7 @@ export interface DrawingStyle {
 export type DrawingTool =
   | 'select'
   | 'pan'
-  | 'line'
-  | 'polyline'
+  | 'linework'
   | 'rect'
   | 'ellipse'
   | 'arrow'
@@ -47,6 +46,9 @@ export type DrawingTool =
   | 'dimension'
   | 'symbol'
   | 'basemap'
+
+/** 图线统一入口下的绘制方式 */
+export type LineDrawMode = 'line' | 'polyline'
 
 export type DrawingObjectType =
   | 'line'
@@ -207,10 +209,12 @@ export function createEmptyDrawing(reportId: string, id: string): DrawingDocumen
     },
     calibration: { status: 'uncalibrated', unit: 'm' },
     layers: [
-      { id: 'layer-road', name: '道路', visible: true, locked: false, order: 0 },
-      { id: 'layer-symbol', name: '图符', visible: true, locked: false, order: 1 },
-      { id: 'layer-trace', name: '痕迹', visible: true, locked: false, order: 2 },
-      { id: 'layer-anno', name: '标注', visible: true, locked: false, order: 3 },
+      { id: 'layer-traffic', name: '交通元素类', visible: true, locked: false, order: 0 },
+      { id: 'layer-road', name: '道路类', visible: true, locked: false, order: 1 },
+      { id: 'layer-safety', name: '安全设施类', visible: true, locked: false, order: 2 },
+      { id: 'layer-land', name: '土地类', visible: true, locked: false, order: 3 },
+      { id: 'layer-trace', name: '动态痕迹类', visible: true, locked: false, order: 4 },
+      { id: 'layer-anno', name: '标注', visible: true, locked: false, order: 5 },
     ],
     objects: [],
     createdAt: now,
