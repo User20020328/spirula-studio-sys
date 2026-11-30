@@ -6,7 +6,7 @@ import { ReportEditorLayout } from '@/layouts/ReportEditorLayout'
 import { WorkbenchLayout } from '@/layouts/WorkbenchLayout'
 import { GuestOnly, RequireAuth, RequirePermission } from '@/routes/guards'
 
-const OverviewPage = lazy(() => import('@/pages/overview/OverviewPage'))
+const QuickSurveyPage = lazy(() => import('@/pages/overview/QuickSurveyPage'))
 const ProjectsPage = lazy(() => import('@/pages/projects/ProjectsPage'))
 const ProjectDetailPage = lazy(() => import('@/pages/projects/ProjectDetailPage'))
 const DatasetsPage = lazy(() => import('@/pages/datasets/DatasetsPage'))
@@ -43,8 +43,9 @@ export function AppRoutes() {
         <Route path="/403" element={<Lazy><ForbiddenPage /></Lazy>} />
 
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/overview" replace />} />
-          <Route path="/overview" element={<Lazy><OverviewPage /></Lazy>} />
+          <Route path="/" element={<Navigate to="/quick-survey" replace />} />
+          <Route path="/overview" element={<Navigate to="/quick-survey" replace />} />
+          <Route path="/quick-survey" element={<Lazy><QuickSurveyPage /></Lazy>} />
           <Route path="/projects" element={<Lazy><ProjectsPage /></Lazy>} />
           <Route path="/projects/:projectId" element={<Lazy><ProjectDetailPage /></Lazy>} />
           <Route path="/datasets" element={<Lazy><DatasetsPage /></Lazy>} />

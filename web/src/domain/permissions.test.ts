@@ -30,6 +30,10 @@ describe('permissions', () => {
     const keys = filterNavItems(analyst).map((n) => n.key)
     expect(keys).not.toContain('/admin/users')
     expect(keys).toContain('/projects')
+    expect(keys).toContain('/quick-survey')
+    expect(keys).not.toContain('/overview')
+    expect(keys).not.toContain('/datasets')
+    expect(keys).not.toContain('/models')
   })
 
   it('project scope', () => {

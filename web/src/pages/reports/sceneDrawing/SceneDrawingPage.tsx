@@ -19,7 +19,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { invalidateCalibration } from '@/domain/sceneDrawing/calibration'
 import { MEASUREMENT_DISCLAIMER, SCENE_DIAGRAM_TITLES, type SceneDiagramKind } from '@/domain/sceneTypeCLayout'
 import { SceneCanvas } from '@/pages/reports/sceneDrawing/SceneCanvas'
@@ -46,7 +46,13 @@ const TOOLS: { id: SceneTool; label: string; icon: ReactNode }[] = [
 export default function SceneDrawingPage() {
   const { reportId = '' } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { message } = App.useApp()
+  const editHref = (() => {
+    const from = searchParams.get('from')
+    const q = from ? `?from=${encodeURIComponent(from)}` : ''
+    return `/reports/${reportId}/edit${q}`
+  })()
   const [report, setReport] = useState<Report | null>(null)
   const [shots, setShots] = useState<ScreenshotAsset[]>([])
   const [basemapModal, setBasemapModal] = useState(false)
@@ -112,7 +118,7 @@ export default function SceneDrawingPage() {
       await services.sceneDrawings.saveAndApply(saved, png)
       markClean()
       message.success('已保存并应用到报告主图')
-      navigate(`/reports/${reportId}/edit`)
+      navigate(editHref)
     } catch (err) {
       setSaving('error')
       message.error(`应用失败：${String(err)}`)
@@ -197,7 +203,7 @@ export default function SceneDrawingPage() {
           flexWrap: 'wrap',
         }}
       >
-        <Button type="text" icon={<ArrowLeft size={16} />} onClick={() => navigate(`/reports/${reportId}/edit`)}>
+        <Button type="text" icon={<ArrowLeft size={16} />} onClick={() => navigate(editHref)}>
           返回报告
         </Button>
         <strong>{doc.name}</strong>

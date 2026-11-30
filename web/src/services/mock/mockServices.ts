@@ -14,7 +14,10 @@ import { mockDatasetService, simulateDatasetJob } from '@/services/mock/mockData
 import { mockVehicleService } from '@/services/mock/mockVehicleService'
 import { mockDrawingService } from '@/services/mock/mockDrawingService'
 import { mockSceneDrawingService } from '@/services/mock/mockSceneDrawingService'
+import { mockAlarmService } from '@/services/mock/mockAlarmService'
+import { mockSignatureService } from '@/services/mock/mockSignatureService'
 import type {
+  HandlingLogEntry,
   ModelAsset,
   ModelVersion,
   Project,
@@ -24,6 +27,7 @@ import type {
   TrainingCheckpoint,
   TrainingMetric,
   TrainingTask,
+  WorkflowPath,
 } from '@/services/types'
 
 function touch() {
@@ -130,6 +134,129 @@ export const mockProjectService = {
       models: db.models.filter((m) => m.projectId === id).length,
       reports: db.reports.filter((r) => r.projectId === id).length,
     }
+  },
+
+  async appendHandlingLog(id: string, entry: Omit<HandlingLogEntry, 'at'> & { at?: string }) {
+    assertProjectAccess(id)
+    const db = getMockDb()
+    const idx = db.projects.findIndex((p) => p.id === id)
+    if (idx < 0) throw new Error('案件不存在')
+    const p = db.projects[idx]
+    const log: HandlingLogEntry = {
+      at: entry.at ?? new Date().toISOString(),
+      by: entry.by,
+      action: entry.action,
+      detail: entry.detail,
+    }
+    p.handlingLog = [log, ...(p.handlingLog ?? [])]
+    p.updatedAt = new Date().toISOString()
+    touch()
+    return p
+  },
+
+  async setWorkflowPath(id: string, path: WorkflowPath, actorName: string) {
+    assertProjectAccess(id)
+    const db = getMockDb()
+    const idx = db.projects.findIndex((p) => p.id === id)
+    if (idx < 0) throw new Error('案件不存在')
+    const p = db.projects[idx]
+    const prev = p.workflowPath
+    p.workflowPath = path
+    p.handlingStatus = p.handlingStatus ?? 'in_progress'
+    p.updatedAt = new Date().toISOString()
+    p.handlingLog = [
+      {
+        at: p.updatedAt,
+        by: actorName,
+        action: 'set_workflow_path',
+        detail: prev && prev !== path ? `由 ${prev} 切换为 ${path}` : `选择 ${path}`,
+      },
+      ...(p.handlingLog ?? []),
+    ]
+    touch()
+    return p
+  },
+
+  async registerAlarm(
+    id: string,
+    payload: { time?: string; place?: string; description?: string },
+    actorName: string,
+  ) {
+    assertProjectAccess(id)
+    const db = getMockDb()
+    const idx = db.projects.findIndex((p) => p.id === id)
+    if (idx < 0) throw new Error('案件不存在')
+    const p = db.projects[idx]
+    const now = new Date().toISOString()
+    p.alarmRegisteredAt = p.alarmRegisteredAt ?? now
+    p.alarmPayload = { ...p.alarmPayload, ...payload }
+    if (payload.place?.trim()) p.location = payload.place.trim()
+    if (payload.time?.trim()) p.accidentOccurredAt = payload.time.trim()
+    if (payload.description?.trim()) p.description = payload.description.trim()
+    p.updatedAt = now
+    p.handlingLog = [
+      { at: now, by: actorName, action: 'register_alarm', detail: '本系统登记报警' },
+      ...(p.handlingLog ?? []),
+    ]
+    touch()
+    return p
+  },
+
+  async confirmAccident(id: string, actorName: string) {
+    assertProjectAccess(id)
+    const db = getMockDb()
+    const idx = db.projects.findIndex((p) => p.id === id)
+    if (idx < 0) throw new Error('案件不存在')
+    const p = db.projects[idx]
+    if (p.accidentConfirmedAt) return p
+    const now = new Date().toISOString()
+    p.accidentConfirmedAt = now
+    p.handlingStatus = p.handlingStatus ?? 'in_progress'
+    p.updatedAt = now
+    p.handlingLog = [
+      { at: now, by: actorName, action: 'confirm_accident', detail: '人工确认事故信息' },
+      ...(p.handlingLog ?? []),
+    ]
+    touch()
+    return p
+  },
+
+  async confirmCollection(id: string, actorName: string) {
+    assertProjectAccess(id)
+    const db = getMockDb()
+    const idx = db.projects.findIndex((p) => p.id === id)
+    if (idx < 0) throw new Error('案件不存在')
+    const p = db.projects[idx]
+    if (p.collectionConfirmedAt) return p
+    const now = new Date().toISOString()
+    p.collectionConfirmedAt = now
+    p.updatedAt = now
+    p.handlingLog = [
+      { at: now, by: actorName, action: 'confirm_collection', detail: '确认现场采集完成' },
+      ...(p.handlingLog ?? []),
+    ]
+    touch()
+    return p
+  },
+
+  async closeCase(id: string, actorName: string) {
+    assertProjectAccess(id)
+    const db = getMockDb()
+    const idx = db.projects.findIndex((p) => p.id === id)
+    if (idx < 0) throw new Error('案件不存在')
+    const p = db.projects[idx]
+    if (p.handlingStatus === 'closed') return p
+    const now = new Date().toISOString()
+    p.handlingStatus = 'closed'
+    p.closedAt = now
+    p.closedBy = actorName
+    p.updatedAt = now
+    p.handlingLog = [
+      { at: now, by: actorName, action: 'close_case', detail: '本系统办结（未同步外部交警系统）' },
+      ...(p.handlingLog ?? []),
+    ]
+    touch()
+    return p
   },
 }
 
@@ -446,4 +573,6 @@ export const mockServices = {
   vehicles: mockVehicleService,
   drawings: mockDrawingService,
   sceneDrawings: mockSceneDrawingService,
+  alarms: mockAlarmService,
+  signatures: mockSignatureService,
 }

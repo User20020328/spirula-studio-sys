@@ -1,4 +1,4 @@
-import { can, filterNavItems } from '@/domain/permissions'
+import { can, filterPrimaryNav } from '@/domain/permissions'
 import type { Permission } from '@/domain/permissions'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -13,5 +13,5 @@ export function usePermission(permission: Permission): boolean {
 
 export function useNavItems() {
   const user = useAuthUser()
-  return filterNavItems(user)
+  return filterPrimaryNav(user)
 }

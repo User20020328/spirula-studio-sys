@@ -23,7 +23,7 @@ export function GuestOnly() {
   const user = useAuthUser()
   const location = useLocation()
   if (user) {
-    return <Navigate to="/overview" replace state={{ from: location }} />
+    return <Navigate to="/quick-survey" replace state={{ from: location }} />
   }
   return <Outlet />
 }

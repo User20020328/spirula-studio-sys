@@ -18,7 +18,7 @@ import {
   Shapes,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { DrawingCanvas } from '@/pages/reports/drawing/DrawingCanvas'
 import {
   GBT_SYMBOL_DISCLAIMER,
@@ -53,7 +53,13 @@ const TOOLS: { id: DrawingTool; label: string; icon: ReactNode }[] = [
 export default function DrawingPage() {
   const { reportId = '' } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { message } = App.useApp()
+  const editHref = (() => {
+    const from = searchParams.get('from')
+    const q = from ? `?from=${encodeURIComponent(from)}` : ''
+    return `/reports/${reportId}/edit${q}`
+  })()
   const [report, setReport] = useState<Report | null>(null)
   const [symbolOpen, setSymbolOpen] = useState(true)
   const [symbolGroup, setSymbolGroup] = useState('机动车')
@@ -143,7 +149,7 @@ export default function DrawingPage() {
       await services.drawings.saveAndApply(saved, png)
       markClean()
       message.success('已保存并应用到报告主图')
-      navigate(`/reports/${reportId}/edit`)
+      navigate(editHref)
     } catch (err) {
       setSaving('error')
       message.error(`应用失败：${String(err)}`)
@@ -190,7 +196,7 @@ export default function DrawingPage() {
           flexWrap: 'wrap',
         }}
       >
-        <Button type="text" icon={<ArrowLeft size={16} />} onClick={() => navigate(`/reports/${reportId}/edit`)}>
+        <Button type="text" icon={<ArrowLeft size={16} />} onClick={() => navigate(editHref)}>
           返回报告
         </Button>
         <strong>{doc.name}</strong>

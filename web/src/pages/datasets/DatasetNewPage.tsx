@@ -19,6 +19,7 @@ import { DatasetStepPlan } from '@/pages/datasets/components/DatasetStepPlan'
 import { services } from '@/services'
 import { useNotificationStore } from '@/store/useNotificationStore'
 import type { DatasetJob, InterferenceExcludeTarget, Project, SourceAsset } from '@/services/types'
+import { resolveQuickSurveyReturn } from '@/utils/quickSurveyReturn'
 
 const WIZARD_STEPS = ['添加素材', '确认处理方案', '生成与查看结果']
 
@@ -185,11 +186,26 @@ export default function DatasetNewPage() {
     }
   }
 
+  const fromParam = params.get('from')
+  const returnHref = resolveQuickSurveyReturn({
+    from: fromParam,
+    projectId: projectId || projectIdParam,
+    step: 'collect',
+  })
+  const backToQuickSurvey = Boolean(fromParam?.includes('/quick-survey'))
+
   return (
     <div>
       <PageHeader
         title="整理现场资料"
         description="三步向导：选素材 → 确认方案 → 生成并在完成后查看稀疏重建预览。"
+        breadcrumb={
+          backToQuickSurvey
+            ? [{ title: '事故快勘', href: returnHref }, { title: '整理现场资料' }]
+            : undefined
+        }
+        onBack={backToQuickSurvey ? () => navigate(returnHref) : undefined}
+        backTitle="返回事故快勘"
       />
       <Steps current={step} items={WIZARD_STEPS.map((s) => ({ title: s }))} style={{ marginBottom: 24 }} />
 
@@ -210,7 +226,7 @@ export default function DatasetNewPage() {
           setSelectedAssetIds={setSelectedAssetIds}
           onCreateProject={() => setCreateProjectOpen(true)}
           uploadProps={uploadProps}
-          onBack={() => navigate('/datasets')}
+          onBack={() => navigate(backToQuickSurvey ? returnHref : '/projects')}
           onNext={() => setStep(1)}
         />
       ) : null}

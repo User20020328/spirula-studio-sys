@@ -15,6 +15,66 @@ export type {
 
 export type ProjectStatus = 'active' | 'archived'
 
+/** 事故快勘办理路径 */
+export type WorkflowPath = 'rebuild_draw' | 'direct_draw' | 'direct_close'
+
+export type HandlingStatus = 'in_progress' | 'closed'
+
+export type WorkflowStepKey =
+  | 'alarm'
+  | 'confirm'
+  | 'collect'
+  | 'rebuild'
+  | 'drawing'
+  | 'sign'
+  | 'close'
+
+export interface HandlingLogEntry {
+  at: string
+  by: string
+  action: string
+  detail?: string
+}
+
+export interface AlarmPayload {
+  time?: string
+  place?: string
+  description?: string
+}
+
+export type AlarmReceiveStatus = 'pending' | 'confirmed' | 'dismissed'
+
+/** 警情接入记录（确认前不建案；非真实交警对接） */
+export interface AlarmRecord {
+  id: string
+  /** 外部警情标识；与 sourceSystem 组合去重 */
+  externalId?: string
+  sourceSystem: string
+  receivedAt: string
+  accidentTime?: string
+  place?: string
+  description?: string
+  receiveStatus: AlarmReceiveStatus
+  linkedProjectId?: string
+  /** 演示/人工登记，不得混入真实警情展示 */
+  isDemo: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CaseSignatureRecord {
+  id: string
+  projectId: string
+  reportId: string
+  reportRevision: number
+  signerRole: string
+  signerName: string
+  method: 'canvas' | 'image_import'
+  imageAssetId: string
+  createdAt: string
+  createdBy: string
+}
+
 export interface Project {
   id: string
   name: string
@@ -32,6 +92,17 @@ export interface Project {
   handlingUnit?: string
   /** 备注 */
   notes?: string
+  /** 关联警情（确认建案后） */
+  alarmRecordId?: string
+  workflowPath?: WorkflowPath | null
+  handlingStatus?: HandlingStatus
+  alarmRegisteredAt?: string
+  accidentConfirmedAt?: string
+  collectionConfirmedAt?: string
+  closedAt?: string
+  closedBy?: string
+  alarmPayload?: AlarmPayload
+  handlingLog?: HandlingLogEntry[]
   createdAt: string
   updatedAt: string
 }

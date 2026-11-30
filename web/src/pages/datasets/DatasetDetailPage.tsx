@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { DatasetResultStats } from '@/pages/datasets/components/DatasetResultStats'
 import { services } from '@/services'
 import type { Dataset, DatasetImageRecord, DatasetPreviewBundle, Project } from '@/services/types'
+import { resolveQuickSurveyReturn } from '@/utils/quickSurveyReturn'
 
 const statusLabel: Record<Dataset['status'], string> = {
   draft: '草稿',
@@ -61,7 +62,11 @@ export default function DatasetDetailPage() {
       <Button
         type="primary"
         disabled={!canTrain}
-        onClick={() => navigate(`/training/new?projectId=${dataset.projectId}&datasetId=${dataset.id}`)}
+        onClick={() => {
+          const from = searchParams.get('from')
+          const q = from ? `&from=${encodeURIComponent(from)}` : ''
+          navigate(`/training/new?projectId=${dataset.projectId}&datasetId=${dataset.id}${q}`)
+        }}
       >
         开始现场重建
       </Button>
@@ -74,9 +79,38 @@ export default function DatasetDetailPage() {
       <PageHeader
         title={dataset.name}
         description={`${project?.name ?? dataset.projectId} · ${statusLabel[dataset.status]} · 更新 ${dayjs(dataset.updatedAt).format('YYYY-MM-DD HH:mm')}`}
-        breadcrumb={[{ title: '数据集', href: '/datasets' }, { title: dataset.name }]}
-        onBack={() => navigate('/datasets')}
-        backTitle="返回现场资料"
+        breadcrumb={
+          searchParams.get('from')?.includes('/quick-survey')
+            ? [
+                {
+                  title: '事故快勘',
+                  href: resolveQuickSurveyReturn({
+                    from: searchParams.get('from'),
+                    projectId: dataset.projectId,
+                    step: 'rebuild',
+                  }),
+                },
+                { title: dataset.name },
+              ]
+            : [{ title: '案件详情', href: `/projects/${dataset.projectId}` }, { title: dataset.name }]
+        }
+        onBack={() => {
+          const from = searchParams.get('from')
+          if (from?.includes('/quick-survey')) {
+            navigate(
+              resolveQuickSurveyReturn({
+                from,
+                projectId: dataset.projectId,
+                step: 'rebuild',
+              }),
+            )
+          } else {
+            navigate(`/projects/${dataset.projectId}`)
+          }
+        }}
+        backTitle={
+          searchParams.get('from')?.includes('/quick-survey') ? '返回事故快勘' : '返回案件'
+        }
         extra={headerExtra}
       />
       <Tabs

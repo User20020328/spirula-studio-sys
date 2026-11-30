@@ -61,7 +61,10 @@ export default function ModelWorkbenchPage() {
   const urlMode = searchParams.get('mode') as WorkbenchMode | null
   const mode: WorkbenchMode = urlMode || wbCtx.mode || 'view'
   const reportId = searchParams.get('reportId') || wbCtx.reportId
-  const returnTo = searchParams.get('returnTo') || wbCtx.returnPath
+  const returnTo =
+    searchParams.get('returnTo') ||
+    searchParams.get('from') ||
+    wbCtx.returnPath
   const pinnedVersion = searchParams.get('modelVersionId') || wbCtx.pinnedModelVersionId
 
   const [model, setModel] = useState<ModelAsset | null>(null)
@@ -373,9 +376,9 @@ export default function ModelWorkbenchPage() {
         saveBlocked={saveBlocked}
         onExportVehicle={() => void exportVehicleImage()}
         onBack={() => {
-          if (returnTo) navigate(returnTo)
-          else if (model.projectId) navigate(`/projects/${model.projectId}?tab=models`)
-          else navigate('/overview')
+          if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) navigate(returnTo)
+          else if (model.projectId) navigate(`/projects/${model.projectId}?tab=scene3d`)
+          else navigate('/quick-survey')
         }}
         reportId={reportId}
         returnTo={returnTo}

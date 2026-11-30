@@ -1,18 +1,20 @@
 import { App, Button, Card, Col, Descriptions, Progress, Row, Space, Statistic, Tag } from 'antd'
 import ReactECharts from 'echarts-for-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/common/PageHeader'
 import { LogViewer } from '@/components/common/LogViewer'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { formatTrainingConfigSummary, TRAINING_SPEED_PRESET_META } from '@/domain/trainingPresets'
 import { services } from '@/services'
 import type { TrainingCheckpoint, TrainingMetric, TrainingTask } from '@/services/types'
+import { resolveQuickSurveyReturn } from '@/utils/quickSurveyReturn'
 
 export default function TrainingDetailPage() {
   const { message } = App.useApp()
   const { taskId = '' } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [task, setTask] = useState<TrainingTask | null>(null)
   const [metrics, setMetrics] = useState<TrainingMetric[]>([])
   const [checkpoints, setCheckpoints] = useState<TrainingCheckpoint[]>([])
@@ -71,13 +73,29 @@ export default function TrainingDetailPage() {
   const snap = task.configSnapshot
   const summary = snap ? formatTrainingConfigSummary(snap) : []
 
+  const fromParam = searchParams.get('from')
+  const returnHref = resolveQuickSurveyReturn({
+    from: fromParam,
+    projectId: task.projectId,
+    step: 'rebuild',
+  })
+  const backToQuickSurvey = Boolean(fromParam?.includes('/quick-survey'))
+
   return (
     <div>
       <PageHeader
         title={task.name}
-        breadcrumb={[{ title: '现场重建', href: '/training' }, { title: task.name }]}
-        onBack={() => navigate('/training')}
-        backTitle="返回现场重建"
+        breadcrumb={
+          backToQuickSurvey
+            ? [
+                { title: '事故快勘', href: returnHref },
+                { title: '三维重建' },
+                { title: task.name },
+              ]
+            : [{ title: '三维重建', href: '/training' }, { title: task.name }]
+        }
+        onBack={() => navigate(backToQuickSurvey ? returnHref : '/training')}
+        backTitle={backToQuickSurvey ? '返回事故快勘' : '返回重建列表'}
         extra={
           <Space>
             <StatusBadge

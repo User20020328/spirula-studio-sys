@@ -22,6 +22,7 @@ import { TrainingConfirmPanel } from '@/pages/training/components/TrainingConfir
 import { TrainingSpeedPresetCards } from '@/pages/training/components/TrainingSpeedPresetCards'
 import { services } from '@/services'
 import type { Dataset, Project } from '@/services/types'
+import { resolveQuickSurveyReturn } from '@/utils/quickSurveyReturn'
 
 type FormValues = {
   projectId: string
@@ -270,7 +271,8 @@ export default function TrainingNewPage() {
         configCustomized: snap.configCustomized,
       })
       message.success('现场重建任务已创建')
-      navigate(`/training/${task.id}`)
+      const fromQ = fromParam ? `?from=${encodeURIComponent(fromParam)}` : ''
+      navigate(`/training/${task.id}${fromQ}`)
     } catch (e) {
       message.error(e instanceof Error ? e.message : '创建失败')
     } finally {
@@ -279,15 +281,30 @@ export default function TrainingNewPage() {
   }
 
   const projectName = projects.find((p) => p.id === projectId)?.name
+  const fromParam = params.get('from')
+  const returnHref = resolveQuickSurveyReturn({
+    from: fromParam,
+    projectId: projectId || params.get('projectId'),
+    step: 'rebuild',
+  })
+  const backToQuickSurvey = Boolean(fromParam?.includes('/quick-survey') || params.get('projectId'))
 
   return (
     <div>
       <PageHeader
-        title="开始现场重建"
+        title="开始三维重建"
         description="选择案件现场资料与重建方案；详细算法参数可在高级选项中调整。"
-        breadcrumb={[{ title: '现场重建', href: '/training' }, { title: '开始现场重建' }]}
-        onBack={() => navigate('/training')}
-        backTitle="返回现场重建列表"
+        breadcrumb={
+          backToQuickSurvey
+            ? [
+                { title: '事故快勘', href: returnHref },
+                { title: projectName || '本案', href: returnHref },
+                { title: '开始三维重建' },
+              ]
+            : [{ title: '三维重建', href: '/training' }, { title: '开始三维重建' }]
+        }
+        onBack={() => navigate(backToQuickSurvey ? returnHref : '/training')}
+        backTitle={backToQuickSurvey ? '返回事故快勘' : '返回重建列表'}
       />
       <Row gutter={16}>
         <Col xs={24} lg={16}>

@@ -17,16 +17,25 @@ export interface NavItemConfig {
   permission: Permission
 }
 
-export const NAV_ITEMS: NavItemConfig[] = [
-  { key: '/overview', label: '警情工作台', permission: 'app' },
+/** 顶部一级业务导航 */
+export const PRIMARY_NAV: NavItemConfig[] = [
+  { key: '/quick-survey', label: '事故快勘', permission: 'app' },
   { key: '/projects', label: '案件管理', permission: 'projects' },
-  { key: '/datasets', label: '现场资料', permission: 'datasets' },
-  { key: '/training', label: '现场重建', permission: 'training' },
-  { key: '/models', label: '三维现场', permission: 'models' },
+  { key: '/training', label: '三维重建', permission: 'training' },
   { key: '/reports', label: '现场图与报告', permission: 'reports' },
   { key: '/admin/users', label: '用户管理', permission: 'admin.users' },
   { key: '/settings', label: '系统设置', permission: 'settings.basic' },
 ]
+
+/** 深链页面权限（不再出现在一级导航） */
+export const DEEP_LINK_NAV: NavItemConfig[] = [
+  { key: '/overview', label: '警情工作台', permission: 'app' },
+  { key: '/datasets', label: '现场资料', permission: 'datasets' },
+  { key: '/models', label: '三维现场', permission: 'models' },
+]
+
+/** @deprecated 兼容旧引用；菜单请用 PRIMARY_NAV */
+export const NAV_ITEMS: NavItemConfig[] = [...PRIMARY_NAV, ...DEEP_LINK_NAV]
 
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   admin: [
@@ -70,8 +79,13 @@ export function canAccessProject(user: AuthUser | null | undefined, projectId: s
   return scope.includes(projectId)
 }
 
+export function filterPrimaryNav(user: AuthUser | null | undefined): NavItemConfig[] {
+  return PRIMARY_NAV.filter((item) => can(item.permission, user))
+}
+
+/** @deprecated 使用 filterPrimaryNav */
 export function filterNavItems(user: AuthUser | null | undefined): NavItemConfig[] {
-  return NAV_ITEMS.filter((item) => can(item.permission, user))
+  return filterPrimaryNav(user)
 }
 
 export function canAccessPath(pathname: string, user: AuthUser | null | undefined): boolean {
@@ -80,14 +94,20 @@ export function canAccessPath(pathname: string, user: AuthUser | null | undefine
   if (pathname.startsWith('/admin/users')) return can('admin.users', user)
   if (ADMIN_ONLY_PATH_PREFIXES.some((p) => pathname.startsWith(p))) return isAdmin(user)
   if (pathname.startsWith('/settings')) return can('settings.basic', user)
-  const hit = NAV_ITEMS.find((n) => n.key !== '/admin/users' && pathname.startsWith(n.key))
-  if (hit) return can(hit.permission, user)
+  if (pathname.startsWith('/quick-survey')) return can('app', user)
+  if (pathname.startsWith('/datasets')) return can('datasets', user)
+  if (pathname.startsWith('/models')) return can('models', user)
+  if (pathname.startsWith('/overview')) return can('app', user)
+  if (pathname.startsWith('/training')) return can('training', user)
+  if (pathname.startsWith('/reports')) return can('reports', user)
+  if (pathname.startsWith('/projects')) return can('projects', user)
   if (pathname.startsWith('/profile')) return can('app', user)
   return can('app', user)
 }
 
 export function sanitizeRedirectPath(path: string | null | undefined): string {
-  if (!path || !path.startsWith('/') || path.startsWith('//')) return '/overview'
-  if (path.startsWith('/login')) return '/overview'
+  if (!path || !path.startsWith('/') || path.startsWith('//')) return '/quick-survey'
+  if (path.startsWith('/login')) return '/quick-survey'
+  if (path === '/overview' || path.startsWith('/overview?')) return '/quick-survey'
   return path
 }

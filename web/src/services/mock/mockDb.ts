@@ -3,6 +3,8 @@ import { buildSeedData, SEED_VERSION, type SeedBundle } from '@/mocks/seedData'
 import type { AuthSessionRow, StoredUserRow } from '@/services/types/auth'
 import { migrateReportsV2 } from '@/services/mock/migrateV2'
 import type {
+  AlarmRecord,
+  CaseSignatureRecord,
   DatasetImageRecord,
   DatasetJob,
   ProjectActivity,
@@ -31,6 +33,8 @@ export interface MockDatabase extends SeedBundle {
   vehicleRecords?: VehicleRecord[]
   drawingDocuments?: DrawingDocument[]
   sceneDrawingDocuments?: SceneDrawingDocument[]
+  alarms?: AlarmRecord[]
+  signatures?: CaseSignatureRecord[]
 }
 
 let memoryDb: MockDatabase | null = null
@@ -71,6 +75,8 @@ function bootstrapDb(raw: MockDatabase | null): MockDatabase {
       vehicleBatches: [],
       vehicleRecords: [],
       drawingDocuments: [],
+      alarms: [],
+      signatures: [],
     }
     migrateReportsV2(db)
     return db
@@ -87,6 +93,8 @@ function bootstrapDb(raw: MockDatabase | null): MockDatabase {
   if (!raw.reportDuplicates) raw.reportDuplicates = []
   if (!raw.datasetImages) raw.datasetImages = []
   if (!raw.drawingDocuments) raw.drawingDocuments = []
+  if (!raw.alarms) raw.alarms = []
+  if (!raw.signatures) raw.signatures = []
   return raw
 }
 

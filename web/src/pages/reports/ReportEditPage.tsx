@@ -194,7 +194,9 @@ export default function ReportEditPage() {
   const openDrawing = () => {
     if (!report) return
     setFieldsDraft(form.getFieldsValue(true))
-    navigate(`/reports/${report.id}/drawing`)
+    const from = searchParams.get('from')
+    const q = from ? `?from=${encodeURIComponent(from)}` : ''
+    navigate(`/reports/${report.id}/drawing${q}`)
   }
 
   const onZoneClick = (zone: ReportSheetZone, field?: ReportSheetField) => {
@@ -258,8 +260,17 @@ export default function ReportEditPage() {
         }}
       >
         <Space wrap size={8}>
-          <Button type="text" icon={<ChevronLeft size={16} />} onClick={() => navigate('/reports')}>
-            返回
+          <Button
+            type="text"
+            icon={<ChevronLeft size={16} />}
+            onClick={() => {
+              const from = searchParams.get('from')
+              if (from && from.startsWith('/') && !from.startsWith('//')) navigate(from)
+              else if (report.projectId) navigate(`/projects/${report.projectId}?tab=reports`)
+              else navigate('/reports')
+            }}
+          >
+            {searchParams.get('from')?.includes('/quick-survey') ? '返回事故快勘' : '返回'}
           </Button>
           <strong style={{ color: 'var(--text-primary)' }}>{report.name}</strong>
           <Tag>{REPORT_KIND_META[report.kind]?.title ?? report.kind}</Tag>

@@ -47,7 +47,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const params = new URLSearchParams(window.location.search)
     const redirect = sanitizeRedirectPath(params.get('redirect'))
     if (canAccessPath(redirect, user)) return redirect
-    return '/overview'
+    return '/quick-survey'
   },
 
   async logout() {

@@ -124,7 +124,10 @@ export default function ProjectDetailPage() {
     if (withDrawing) {
       return { label: CASE_COPY.drawScene, href: `/reports/${withDrawing.id}/drawing` }
     }
-    return { label: CASE_COPY.viewScene3d, href: primaryModel ? `/models/${primaryModel.id}/workbench` : `/models` }
+    return {
+      label: CASE_COPY.viewScene3d,
+      href: primaryModel ? `/models/${primaryModel.id}/workbench` : `/training/new?projectId=${projectId}`,
+    }
   }, [assets.length, datasets.length, models.length, hasMinReport, projectId, reports, primaryModel])
 
   if (!project) return null
@@ -145,6 +148,9 @@ export default function ProjectDetailPage() {
         extra={
           <Space wrap>
             <Tag color={project.status === 'archived' ? 'default' : 'processing'}>{caseStatusLabel(project.status)}</Tag>
+            <Button onClick={() => navigate(`/quick-survey?projectId=${projectId}`)}>
+              {CASE_COPY.continueQuickSurvey}
+            </Button>
             {'action' in nextHint && nextHint.action ? (
               <Button type="primary" onClick={nextHint.action}>
                 {nextHint.label}

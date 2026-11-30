@@ -3,8 +3,10 @@
   background: var(--bg-page);
 }
 
-.app-shell-body {
+.app-content-full.page-content {
   min-height: calc(100vh - var(--header-height));
+  width: 100%;
+  max-width: none;
 }
 
 /* Override ant-layout-header flex so side zones stay left/right of the centered title */
@@ -42,6 +44,7 @@
 .app-topbar-right {
   justify-content: flex-end;
   padding-left: 12px;
+  gap: 12px;
 }
 
 .app-topbar-center {
@@ -166,53 +169,66 @@
   flex-shrink: 0;
 }
 
-.app-clock {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono-num);
-  white-space: nowrap;
-  margin-left: 4px;
-  flex-shrink: 0;
-}
-
 .app-user-entry {
   flex-shrink: 0;
 }
 
-.app-sider {
-  background: var(--bg-nav) !important;
-  border-right: 1px solid var(--border-subtle);
-}
-
-.app-sider-brand {
+.app-primary-nav {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 16px 8px;
-  min-height: 48px;
+  flex-wrap: wrap;
 }
 
-.app-nav-menu.ant-menu-dark {
-  background: transparent;
-  border-inline-end: none !important;
-  padding-top: 4px;
+.app-primary-nav-left {
+  margin-left: 8px;
 }
 
-.app-nav-menu.ant-menu-dark .ant-menu-item {
-  margin-block: 4px;
-  width: calc(100% - 16px);
-  transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
+.app-primary-nav-right {
+  margin-right: 4px;
 }
 
-.app-nav-menu.ant-menu-dark .ant-menu-item-selected {
-  box-shadow: inset 3px 0 0 var(--color-primary);
+.app-topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.app-project-select {
-  min-width: 140px;
-  max-width: 240px;
-  width: 220px;
+.app-nav-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  text-decoration: none;
+  background: rgba(10, 22, 44, 0.55);
+  border: 1px solid rgba(54, 214, 231, 0.22);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.app-nav-tab:hover {
+  color: var(--text-primary);
+  border-color: rgba(49, 133, 255, 0.55);
+  background: rgba(49, 133, 255, 0.12);
+}
+
+.app-nav-tab:focus-visible {
+  outline: 2px solid rgba(54, 214, 231, 0.8);
+  outline-offset: 2px;
+}
+
+.app-nav-tab.is-active {
+  color: #edf3ff;
+  border-color: rgba(49, 133, 255, 0.75);
+  background: linear-gradient(180deg, rgba(49, 133, 255, 0.28), rgba(12, 28, 56, 0.65));
+  box-shadow: inset 0 -2px 0 #3185ff;
 }
 
 @media (max-width: 1280px) {
@@ -226,25 +242,20 @@
     display: none;
   }
 
-  .app-project-select {
-    width: 160px;
+  .app-nav-tab {
+    padding: 0 10px;
+    font-size: 12px;
   }
 }
 
-@media (max-width: 1100px) {
-  .app-clock {
-    display: none;
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .app-topbar-center {
-    max-width: 52vw;
+    max-width: 46vw;
   }
 
   .app-system-title {
-    font-size: 16px;
-    letter-spacing: 0.06em;
+    font-size: 15px;
+    letter-spacing: 0.05em;
   }
 
   .app-title-box,
@@ -252,7 +263,9 @@
     display: none;
   }
 
-  .app-project-select {
-    width: 120px;
+  .app-nav-tab {
+    padding: 0 8px;
+    font-size: 11px;
+    min-height: 28px;
   }
 }
